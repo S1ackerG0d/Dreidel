@@ -1,0 +1,7 @@
+services:
+  games:
+    build: .
+    container_name: lan-party-games
+    ports:
+      - "4000:4000"
+    restart: unless-stopped
