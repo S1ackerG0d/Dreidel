@@ -17,8 +17,8 @@ npm start
 ```
   🎉  LAN Party Games server running!
 
-  On this computer:   http://localhost:3000
-  On your LAN:         http://192.168.1.42:3000
+  On this computer:   http://localhost:4000
+  On your LAN:         http://192.168.1.42:4000
 ```
 
 Everyone opens the LAN address and lands on the **main menu**. Pick a game to
@@ -51,11 +51,11 @@ PORT=8080 node server.js
 If players can't connect, your firewall may be blocking the port:
 
 ```bash
-sudo ufw allow 3000/tcp        # Ubuntu/Debian (ufw)
+sudo ufw allow 4000/tcp        # Ubuntu/Debian (ufw)
 ```
 
 ```bash
-sudo firewall-cmd --add-port=3000/tcp   # Fedora/RHEL (firewalld)
+sudo firewall-cmd --add-port=4000/tcp   # Fedora/RHEL (firewalld)
 ```
 
 ## The games

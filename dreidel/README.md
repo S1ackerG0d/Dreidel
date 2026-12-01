@@ -24,8 +24,8 @@ The server prints the addresses to share, for example:
 ```
   🕎  Dreidel game server running!
 
-  On this computer:   http://localhost:3000
-  On your LAN:         http://192.168.1.42:3000
+  On this computer:   http://localhost:3050
+  On your LAN:         http://192.168.1.42:3050
 ```
 
 Tell everyone on your network to open the **LAN address** in their browser.
@@ -43,8 +43,8 @@ If players can't connect, your firewall may be blocking the port. On most
 distros:
 
 ```bash
-sudo ufw allow 3000/tcp        # Ubuntu/Debian (ufw)
-sudo firewall-cmd --add-port=3000/tcp   # Fedora/RHEL (firewalld)
+sudo ufw allow 3050/tcp        # Ubuntu/Debian (ufw)
+sudo firewall-cmd --add-port=3050/tcp   # Fedora/RHEL (firewalld)
 ```
 
 ## How to play

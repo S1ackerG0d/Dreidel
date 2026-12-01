@@ -6,7 +6,7 @@ const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
 
-const PORT = Number(process.env.PORT) || 3000;
+const PORT = Number(process.env.PORT) || 3050;
 const HOST = process.env.HOST || '0.0.0.0';
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
