@@ -122,7 +122,7 @@ function renderLobby(isHost) {
     $('start-btn').disabled = state.players.length !== mode.players;
   }
   $('mode-desc').innerHTML = `<strong>${esc(mode.name)}:</strong> ${mode.players} players — ${esc(roleSummary(mode.roles))}. ` +
-    `Starts in the day. ${state.players.length}/${mode.players} joined.` +
+    `Starts at ${mode.startPhase === 'night' ? 'night' : 'day'}. ${state.players.length}/${mode.players} joined.` +
     (state.revealOnDeath ? ' Roles are revealed on death.' : ' Roles stay hidden on death.');
   $('lobby-players').innerHTML = state.players.map((p) => `<li>
       <span><span class="pname">${esc(p.name)}</span>${tags(p)}</span>
@@ -134,7 +134,7 @@ function renderGame(isHost) {
   const { phase } = state;
   const banner = $('phase-banner');
   if (phase === 'day') banner.innerHTML = `☀️ Day ${state.day}`;
-  else if (phase === 'night') banner.innerHTML = `🌙 Night ${state.day}`;
+  else if (phase === 'night') banner.innerHTML = `🌙 Night ${state.nightNo}`;
   else banner.innerHTML = state.winner === 'town' ? '🏆 The Town wins!' : '🔫 The Mafia win!';
   banner.className = 'phase-banner ' + phase;
 
@@ -213,8 +213,12 @@ function renderAction() {
     }
     const mine = v.votes[playerId] || null;
     html = `<h2>Vote to eliminate</h2>
-      <p class="hint">${v.votesIn} / ${v.votesNeeded} living players have voted. The day ends the moment everyone has voted;
-      the player with the most votes is eliminated (a tie eliminates nobody). You can change your vote until then.</p>`;
+      <p class="hint">${v.votesIn} / ${v.votesNeeded} living players have voted. Once everyone has voted and one player
+      has the most votes, they are eliminated and night falls. You can change your vote until then.</p>`;
+    if (v.tied) {
+      html += `<p class="tie">⚖️ Everyone has voted, but ${v.tied.map((id) => esc(pname(id))).join(' and ')} are tied.
+        Nothing happens until someone changes their vote to break the tie.</p>`;
+    }
     if (you && you.alive) {
       html += targetButtons(living.filter((p) => p.id !== playerId), { act: 'vote', selected: mine, notes });
       if (notes[playerId]) html += `<p class="hint">Votes against you: ${notes[playerId]}</p>`;
@@ -240,12 +244,12 @@ function renderAction() {
         <p class="status-line">${n.locked ? '✅ Target agreed — waiting for the rest of the night…' : 'Not agreed yet.'}</p>`;
     } else if (n.task === 'doctor') {
       html = `<h2>🩺 Choose who to protect</h2>
-        <p class="hint">If the Mafia target this player tonight, they survive. You may protect yourself.
+        <p class="hint">If the Mafia target this player tonight, they survive. You cannot protect yourself.
         You can change your choice until the night ends.</p>
-        ${targetButtons(living, { act: 'night', selected: n.pick })}
+        ${targetButtons(living.filter((p) => p.id !== playerId), { act: 'night', selected: n.pick })}
         ${n.pick ? `<p class="status-line">✅ Protecting ${esc(pname(n.pick))} — waiting for the rest of the night…</p>` : ''}`;
     } else if (n.task === 'cop') {
-      const last = state.investigations && state.investigations.find((i) => i.night === state.day);
+      const last = state.investigations && state.investigations.find((i) => i.night === state.nightNo);
       html = `<h2>🕵️ Choose who to investigate</h2>
         <p class="hint">You’ll learn right away whether they are Mafia. This choice is final.</p>
         ${targetButtons(living.filter((p) => p.id !== playerId), { act: 'night', selected: n.pick, disabled: !!n.pick })}

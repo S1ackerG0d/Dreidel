@@ -20,7 +20,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const ROLES = {
   mafia: { name: 'Mafia', team: 'mafia', blurb: 'Each night, agree with your fellow Mafia on one player to kill. By day, blend in.' },
   cop: { name: 'Cop', team: 'town', blurb: 'Each night, investigate one player and learn whether they are Mafia.' },
-  doctor: { name: 'Doctor', team: 'town', blurb: 'Each night, choose one player (you may choose yourself) to protect from the Mafia.' },
+  doctor: { name: 'Doctor', team: 'town', blurb: 'Each night, choose one other player to protect from the Mafia. You cannot protect yourself.' },
   villager: { name: 'Villager', team: 'town', blurb: 'You have no night power. Use your vote by day to find the Mafia.' },
 };
 
@@ -30,7 +30,7 @@ const MODES = {
     name: 'Classic',
     players: 7,
     roles: { cop: 1, doctor: 1, mafia: 2, villager: 3 },
-    startPhase: 'day',
+    startPhase: 'night',
   },
 };
 const MAX_PLAYERS = Math.max(...Object.values(MODES).map((m) => m.players));
@@ -44,7 +44,8 @@ const game = {
   revealOnDeath: true,
   players: [], // { id, name, connected, role, alive, diedOn }
   hostId: null,
-  day: 0, // the current day/night number (night N follows day N)
+  day: 0, // how many days have begun
+  nightNo: 0, // how many nights have begun
   votes: {}, // day: voterId -> targetId
   night: null, // { mafia: {mafiaId: targetId}, doctor: targetId|null, cop: targetId|null }
   investigations: [], // cop's private results: { night, targetId, isMafia }
@@ -117,6 +118,7 @@ function stateFor(viewerId) {
       tally,
       votesIn: Object.keys(game.votes).length,
       votesNeeded: alive().length,
+      tied: dayLeaders().length > 1 ? dayLeaders() : null, // everyone voted, but no single leader
     };
   }
 
@@ -139,11 +141,12 @@ function stateFor(viewerId) {
     phase: game.phase,
     hostId: game.hostId,
     mode: game.mode,
-    modes: Object.entries(MODES).map(([id, m]) => ({ id, name: m.name, players: m.players, roles: m.roles })),
+    modes: Object.entries(MODES).map(([id, m]) => ({ id, name: m.name, players: m.players, roles: m.roles, startPhase: m.startPhase })),
     roles: ROLES,
     revealOnDeath: game.revealOnDeath,
     maxPlayers: MAX_PLAYERS,
     day: game.day,
+    nightNo: game.nightNo,
     you: me ? { role: me.role, alive: me.alive } : null,
     players,
     vote,
@@ -177,19 +180,24 @@ function startGame() {
   shuffle(deck);
   game.players.forEach((p, i) => { p.role = deck[i]; p.alive = true; p.diedOn = null; });
 
-  game.day = 1;
+  game.day = 0;
+  game.nightNo = 0;
   game.votes = {};
   game.night = null;
   game.investigations = [];
   game.nightBook = [];
   game.winner = null;
   game.log = [];
-  game.announcement = {
-    kind: 'start',
-    text: 'Roles have been dealt — check your card. Day 1 begins: discuss, then everyone votes for who to eliminate.',
-  };
-  if (mode.startPhase === 'night') beginNight(); else game.phase = 'day';
-  addLog(`A ${mode.name} game began with ${game.players.length} players. Day 1.`);
+  addLog(`A ${mode.name} game began with ${game.players.length} players.`);
+  let first;
+  if (mode.startPhase === 'night') {
+    beginNight();
+    first = 'Night 1 falls: the Mafia, Doctor and Cop make their moves.';
+  } else {
+    beginDay();
+    first = 'Day 1 begins: discuss, then everyone votes for who to eliminate.';
+  }
+  game.announcement = { kind: 'start', text: `Roles have been dealt — check your card. ${first}` };
   return {};
 }
 
@@ -217,28 +225,47 @@ function endIfWon(prefix) {
 
 function kill(p) {
   p.alive = false;
-  p.diedOn = game.day;
+  p.diedOn = game.phase === 'night' ? `night ${game.nightNo}` : `day ${game.day}`;
 }
 
-function resolveDay() {
+function beginDay() {
+  game.day += 1;
+  game.phase = 'day';
+  game.votes = {};
+  addLog(`Day ${game.day} begins.`);
+}
+
+// Once every living player has voted: the player(s) with the most votes.
+// Empty while votes are still missing.
+function dayLeaders() {
+  if (game.phase !== 'day' || Object.keys(game.votes).length < alive().length) return [];
   const tally = {};
   for (const t of Object.values(game.votes)) tally[t] = (tally[t] || 0) + 1;
   const top = Math.max(...Object.values(tally));
-  const leaders = Object.keys(tally).filter((id) => tally[id] === top);
+  return Object.keys(tally).filter((id) => tally[id] === top);
+}
+
+// Called after every vote. Only a full vote with a single leader ends the day;
+// a tie changes nothing — players keep changing votes until it's broken.
+function maybeResolveDay() {
+  const leaders = dayLeaders();
+  if (leaders.length === 0) return;
+  if (leaders.length > 1) {
+    addLog(`Day ${game.day}: everyone has voted but ${leaders.map(nameOf).join(' and ')} are tied — someone must change their vote.`);
+    return;
+  }
+  const tally = {};
+  for (const t of Object.values(game.votes)) tally[t] = (tally[t] || 0) + 1;
+  const top = tally[leaders[0]];
   const summary = Object.entries(tally)
     .sort((a, b) => b[1] - a[1])
     .map(([id, n]) => `${nameOf(id)} ${n}`)
     .join(', ');
   addLog(`Day ${game.day} votes — ${summary}.`);
 
-  let text;
-  if (leaders.length > 1) {
-    text = `Day ${game.day}: the vote was tied between ${leaders.map(nameOf).join(' and ')} (${top} each). Nobody was eliminated.`;
-  } else {
-    const p = findPlayer(leaders[0]);
-    kill(p);
-    text = `Day ${game.day}: the town voted out ${p.name} (${top} vote${top === 1 ? '' : 's'}).${deathText(p)}`;
-  }
+  const p = findPlayer(leaders[0]);
+  kill(p);
+  const text = `Day ${game.day}: the town voted out ${p.name} (${top} vote${top === 1 ? '' : 's'}).${deathText(p)}`;
   addLog(text);
   game.votes = {};
   if (endIfWon(text)) return;
@@ -248,8 +275,9 @@ function resolveDay() {
 
 function beginNight() {
   game.phase = 'night';
+  game.nightNo += 1;
   game.night = { mafia: {}, doctor: null, cop: null };
-  addLog(`Night ${game.day} falls.`);
+  addLog(`Night ${game.nightNo} falls.`);
 }
 
 // The mafia's agreed target, or null while they disagree / haven't all picked.
@@ -271,7 +299,7 @@ function nightComplete() {
 function resolveNight() {
   const n = game.night;
   const targetId = mafiaTarget();
-  const night = game.day;
+  const night = game.nightNo;
   let text;
   if (targetId && targetId !== n.doctor) {
     const p = findPlayer(targetId);
@@ -290,15 +318,14 @@ function resolveNight() {
   game.night = null;
   addLog(text);
   if (endIfWon(text)) return;
-  game.day += 1;
-  game.phase = 'day';
-  game.votes = {};
+  beginDay();
   game.announcement = { kind: 'nightResult', text: `${text} Day ${game.day} begins — discuss, then vote.` };
 }
 
 function resetToLobby() {
   game.phase = 'lobby';
   game.day = 0;
+  game.nightNo = 0;
   game.votes = {};
   game.night = null;
   game.investigations = [];
@@ -367,7 +394,7 @@ function handleAction(body) {
       if (!target || !target.alive) return bad('Pick a living player.');
       if (target.id === actor.id) return bad('You cannot vote for yourself.');
       game.votes[actor.id] = target.id;
-      if (Object.keys(game.votes).length >= alive().length) resolveDay();
+      maybeResolveDay();
       broadcast();
       return ok();
     }
@@ -389,12 +416,13 @@ function handleAction(body) {
         if (target.role === 'mafia') return bad('The Mafia cannot target one of their own.');
         n.mafia[actor.id] = target.id;
       } else if (actor.role === 'doctor') {
+        if (target.id === actor.id) return bad('The Doctor cannot protect themselves.');
         n.doctor = target.id;
       } else if (actor.role === 'cop') {
         if (n.cop) return bad('You have already investigated someone tonight.');
         if (target.id === actor.id) return bad('You cannot investigate yourself.');
         n.cop = target.id;
-        game.investigations.push({ night: game.day, targetId: target.id, isMafia: target.role === 'mafia' });
+        game.investigations.push({ night: game.nightNo, targetId: target.id, isMafia: target.role === 'mafia' });
       } else {
         return bad('You have no night action.');
       }
