@@ -53,10 +53,10 @@ function listGames(url) {
 }
 
 function serveMenu(req, res, pathname) {
-  const file = pathname === '/' ? 'index.html' : pathname.slice(1);
+  const file = pathname === '/' ? 'index.html' : pathname === '/favicon.ico' ? 'favicon.svg' : pathname.slice(1);
   const filePath = path.join(MENU_DIR, path.normalize(file));
   if (!filePath.startsWith(MENU_DIR + path.sep)) { res.writeHead(403).end('Forbidden'); return; }
-  const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+  const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
   fs.readFile(filePath, (err, data) => {
     if (err) { res.writeHead(404).end('Not found'); return; }
     res.writeHead(200, { 'Content-Type': MIME[path.extname(filePath)] || 'application/octet-stream' });
