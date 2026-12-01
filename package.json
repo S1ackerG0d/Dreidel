@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node catan/test/server.test.js && node carcassonne/test/server.test.js"
+    "test": "node catan/test/server.test.js && node carcassonne/test/server.test.js && node mafia/test/server.test.js"
   },
   "engines": {
     "node": ">=18"
