@@ -1,5 +1,7 @@
 # 🎯 Wavelength — LAN
 
+> **One server for everything:** from the repo root run `npm start` (or `node server.js`), open the printed address, and pick this game from the menu — it lives at `/wavelength/`. The first person to join becomes the game's **admin** (the old “host”). The standalone command below still works if you only want this one game on its own port.
+
 A self-hosted version of the party game **Wavelength** — just the wheel, no
 hint-card deck. Each round one player is the **psychic**: only they can see
 where the hidden target sits on the wheel. They make up their own spectrum

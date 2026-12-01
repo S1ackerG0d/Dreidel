@@ -10,7 +10,7 @@ let evtSource = null;
 // Networking
 // ---------------------------------------------------------------------------
 async function action(type, extra = {}) {
-  const res = await fetch('/api/action', {
+  const res = await fetch('api/action', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ type, playerId, ...extra }),
@@ -23,7 +23,7 @@ async function action(type, extra = {}) {
 function connectEvents() {
   if (!playerId) return;
   if (evtSource) evtSource.close();
-  evtSource = new EventSource('/api/events?playerId=' + encodeURIComponent(playerId));
+  evtSource = new EventSource('api/events?playerId=' + encodeURIComponent(playerId));
   evtSource.onmessage = (e) => { state = JSON.parse(e.data); setConnection(true); render(); };
   evtSource.onerror = () => setConnection(false);
 }
@@ -46,7 +46,7 @@ function escapeHtml(s) {
 function playerTags(p) {
   const tags = [];
   if (state.organizerId === p.id) tags.push('<span class="tag organizer">organizer</span>');
-  if (state.hostId === p.id) tags.push('<span class="tag host">host</span>');
+  if (state.hostId === p.id) tags.push('<span class="tag host">admin</span>');
   if (p.id === playerId) tags.push('<span class="tag you">you</span>');
   if (p.connected === false) tags.push('<span class="tag offline">offline</span>');
   return tags.join(' ');

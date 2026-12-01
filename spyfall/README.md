@@ -1,5 +1,7 @@
 # 🕵️ Spyfall — LAN
 
+> **One server for everything:** from the repo root run `npm start` (or `node server.js`), open the printed address, and pick this game from the menu — it lives at `/spyfall/`. The first person to join becomes the game's **admin** (the old “host”). The standalone command below still works if you only want this one game on its own port.
+
 A self-hosted version of the hidden-role party game [Spyfall](https://en.wikipedia.org/wiki/Spyfall_(party_game)).
 Everyone joins from a browser on your network — each player secretly receives the
 **same location plus a unique role**, except one random player who is the **Spy**

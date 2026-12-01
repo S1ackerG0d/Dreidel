@@ -1,5 +1,7 @@
 # 🃏 Card Table — LAN
 
+> **One server for everything:** from the repo root run `npm start` (or `node server.js`), open the printed address, and pick this game from the menu — it lives at `/cards/`. The first person to join becomes the game's **admin** (the old “host”). The standalone command below still works if you only want this one game on its own port.
+
 A self-hosted, shared **52-card deck** for your network. Players join from any
 browser; the dealer shuffles and deals, players draw, play cards onto a face-up
 table pile, or pick cards back up. Your hand is private — everyone else sees

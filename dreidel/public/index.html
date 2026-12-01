@@ -4,9 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dreidel — LAN Party</title>
-  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <a href="/" class="lan-menu-link" style="position:fixed;top:8px;left:8px;z-index:1000;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font:600 13px/1.2 system-ui,sans-serif;text-decoration:none;">← All games</a>
   <div id="app">
     <header>
       <h1>🕎 Dreidel</h1>
@@ -34,7 +35,7 @@
         <button id="start-btn">Start game</button>
         <p class="hint">Waiting for at least 2 players.</p>
       </div>
-      <p id="lobby-wait" class="hint hidden">Waiting for the host to start the game…</p>
+      <p id="lobby-wait" class="hint hidden">Waiting for the admin to start the game…</p>
       <ul id="lobby-players" class="player-list"></ul>
     </section>
 
@@ -79,6 +80,7 @@
     </footer>
   </div>
 
-  <script src="/client.js"></script>
+  <script src="/hub.js"></script>
+  <script src="client.js"></script>
 </body>
 </html>

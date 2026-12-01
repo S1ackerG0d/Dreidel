@@ -14,7 +14,7 @@ let horizontal = true;
 // Networking
 // ---------------------------------------------------------------------------
 async function action(type, extra = {}) {
-  const res = await fetch('/api/action', {
+  const res = await fetch('api/action', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ type, playerId, ...extra }),
@@ -27,7 +27,7 @@ async function action(type, extra = {}) {
 function connectEvents() {
   if (!playerId) return;
   if (evtSource) evtSource.close();
-  evtSource = new EventSource('/api/events?playerId=' + encodeURIComponent(playerId));
+  evtSource = new EventSource('api/events?playerId=' + encodeURIComponent(playerId));
   evtSource.onmessage = (e) => {
     state = JSON.parse(e.data);
     setConnection(true);
@@ -166,7 +166,7 @@ function render() {
 
 function playerTags(p) {
   const tags = [];
-  if (p.id === state.hostId) tags.push('<span class="tag host">host</span>');
+  if (p.id === state.hostId) tags.push('<span class="tag host">admin</span>');
   if (p.id === playerId) tags.push('<span class="tag you">you</span>');
   if (p.ready) tags.push('<span class="tag ready">ready</span>');
   if (!p.connected) tags.push('<span class="tag offline">offline</span>');

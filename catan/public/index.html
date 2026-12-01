@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <a href="/" class="lan-menu-link" style="position:fixed;top:8px;left:8px;z-index:1000;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font:600 13px/1.2 system-ui,sans-serif;text-decoration:none;">← All games</a>
   <div id="app">
     <header>
       <h1>🎲 Settlers</h1>
@@ -37,7 +38,7 @@
         <p class="hint">Snake-draft setup: each player places two settlements and two roads.</p>
       </div>
       <p id="lobby-mode" class="hint"></p>
-      <p id="wait-host" class="hint hidden">Waiting for the host to start…</p>
+      <p id="wait-host" class="hint hidden">Waiting for the admin to start…</p>
     </section>
 
     <!-- Game -->
@@ -135,6 +136,7 @@
       </p>
     </footer>
   </div>
+  <script src="/hub.js"></script>
   <script src="client.js"></script>
 </body>
 </html>

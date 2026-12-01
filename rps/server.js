@@ -26,6 +26,7 @@ const game = {
   winnerId: null,
   log: [],
 };
+const INITIAL_GAME = structuredClone(game);
 
 const clients = new Map();
 
@@ -167,7 +168,7 @@ function handleAction(body) {
 
     case 'setTarget': {
       if (body.playerId !== game.hostId) {
-        return { status: 403, json: { error: 'Only the host can change the target.' } };
+        return { status: 403, json: { error: 'Only the admin can change the target.' } };
       }
       if (game.phase !== 'lobby') {
         return { status: 400, json: { error: 'Can only change in the lobby.' } };
@@ -179,7 +180,7 @@ function handleAction(body) {
 
     case 'start': {
       if (body.playerId !== game.hostId) {
-        return { status: 403, json: { error: 'Only the host can start.' } };
+        return { status: 403, json: { error: 'Only the admin can start.' } };
       }
       const result = startMatch();
       if (result.error) return { status: 400, json: result };
@@ -206,7 +207,7 @@ function handleAction(body) {
 
     case 'nextRound': {
       if (body.playerId !== game.hostId) {
-        return { status: 403, json: { error: 'Only the host can advance.' } };
+        return { status: 403, json: { error: 'Only the admin can advance.' } };
       }
       if (game.phase !== 'reveal') {
         return { status: 400, json: { error: 'Not between rounds.' } };
@@ -218,7 +219,7 @@ function handleAction(body) {
 
     case 'toLobby': {
       if (body.playerId !== game.hostId) {
-        return { status: 403, json: { error: 'Only the host can reset.' } };
+        return { status: 403, json: { error: 'Only the admin can reset.' } };
       }
       game.phase = 'lobby';
       game.round = 0;
@@ -311,7 +312,7 @@ function handleSSE(req, res, playerId) {
   });
 }
 
-const server = http.createServer((req, res) => {
+function handleRequest(req, res) {
   const url = new URL(req.url, `http://${req.headers.host}`);
 
   if (url.pathname === '/api/events' && req.method === 'GET') {
@@ -351,7 +352,9 @@ const server = http.createServer((req, res) => {
     return;
   }
   res.writeHead(405).end('Method not allowed');
-});
+}
+
+const server = http.createServer(handleRequest);
 
 function lanAddresses() {
   const nets = os.networkInterfaces();
@@ -364,12 +367,41 @@ function lanAddresses() {
   return addrs;
 }
 
-server.listen(PORT, HOST, () => {
-  console.log('\n  ✊✋✌️  Rock Paper Scissors server running!\n');
-  console.log('  On this computer:   http://localhost:' + PORT);
-  for (const addr of lanAddresses()) {
-    console.log('  On your LAN:         http://' + addr + ':' + PORT);
+if (require.main === module) {
+  server.listen(PORT, HOST, () => {
+    console.log('\n  ✊✋✌️  Rock Paper Scissors server running!\n');
+    console.log('  On this computer:   http://localhost:' + PORT);
+    for (const addr of lanAddresses()) {
+      console.log('  On your LAN:         http://' + addr + ':' + PORT);
+    }
+    console.log('\n  Share a LAN address with players on the same network.');
+    console.log('  Press Ctrl+C to stop.\n');
+  });
+}
+
+// Admin "terminate": wipe the room back to empty (everyone loses their seat;
+// the next person to join becomes admin) and tell every open page it ended.
+function terminate() {
+  for (const k of Object.keys(game)) delete game[k];
+  Object.assign(game, structuredClone(INITIAL_GAME));
+  for (const res of clients.values()) {
+    try { res.write('event: terminated\ndata: {}\n\n'); res.end(); } catch {}
   }
-  console.log('\n  Share a LAN address with players on the same network.');
-  console.log('  Press Ctrl+C to stop.\n');
-});
+  clients.clear();
+}
+
+// Lightweight status for the main menu (no secrets: never exposes player ids).
+function summary(viewerId) {
+  const players = game.players || [];
+  const admin = players.find((p) => p.id === game.hostId);
+  return {
+    phase: game.phase,
+    players: players.length,
+    connected: players.filter((p) => p.connected).length,
+    admin: admin ? admin.name : null,
+    joined: !!viewerId && players.some((p) => p.id === viewerId),
+    isAdmin: !!viewerId && game.hostId === viewerId,
+  };
+}
+
+module.exports = { handleRequest, summary, terminate };

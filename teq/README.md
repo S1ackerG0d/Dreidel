@@ -1,5 +1,7 @@
 # 📈 That Escalated Quickly — LAN Party Edition
 
+> **One server for everything:** from the repo root run `npm start` (or `node server.js`), open the printed address, and pick this game from the menu — it lives at `/teq/`. The first person to join becomes the game's **admin** (the old “host”). The standalone command below still works if you only want this one game on its own port.
+
 A cooperative party game where players secretly hold number cards 1–10 and must
 answer a question in a way that hints at their number — without ever saying it.
 Host it on your own PC, everyone joins from their phone or laptop browser.

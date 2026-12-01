@@ -1,10 +1,11 @@
 {
-  "name": "dreidel-lan",
+  "name": "lan-party-games",
   "version": "1.0.0",
-  "description": "A LAN-hosted multiplayer dreidel game. Zero dependencies — just Node.js.",
+  "description": "LAN-hosted multiplayer party games behind one server. Zero dependencies — just Node.js.",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node catan/test/server.test.js && node carcassonne/test/server.test.js"
   },
   "engines": {
     "node": ">=18"

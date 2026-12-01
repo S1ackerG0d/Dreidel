@@ -118,6 +118,7 @@ const game = {
   roundResult: null,   // 'good' | 'bad'
   log: [],
 };
+const INITIAL_GAME = structuredClone(game);
 
 const clients = new Map();
 
@@ -291,7 +292,7 @@ function handleAction(body) {
     }
 
     case 'start': {
-      if (body.playerId !== game.hostId) return err(403, 'Only the host can start.');
+      if (body.playerId !== game.hostId) return err(403, 'Only the admin can start.');
       if (game.phase !== 'lobby') return err(400, 'Already in progress.');
       if (game.players.length < 3) return err(400, 'Need at least 3 players.');
       game.organizerIndex = 0;
@@ -363,7 +364,7 @@ function handleAction(body) {
     }
 
     case 'nextRound': {
-      if (body.playerId !== game.hostId) return err(403, 'Only the host can advance.');
+      if (body.playerId !== game.hostId) return err(403, 'Only the admin can advance.');
       if (game.phase !== 'roundover') return err(400, 'Not in roundover phase.');
       game.organizerIndex = (game.organizerIndex + 1) % game.players.length;
       startRound();
@@ -372,7 +373,7 @@ function handleAction(body) {
     }
 
     case 'newGame': {
-      if (body.playerId !== game.hostId) return err(403, 'Only the host can reset.');
+      if (body.playerId !== game.hostId) return err(403, 'Only the admin can reset.');
       if (game.phase !== 'gameover') return err(400, 'Not in gameover phase.');
       resetToLobby('Starting a new game.');
       broadcast();
@@ -448,7 +449,7 @@ function handleSSE(req, res, playerId) {
   });
 }
 
-const server = http.createServer((req, res) => {
+function handleRequest(req, res) {
   const url = new URL(req.url, `http://${req.headers.host}`);
 
   if (url.pathname === '/api/events' && req.method === 'GET') {
@@ -477,7 +478,9 @@ const server = http.createServer((req, res) => {
 
   if (req.method === 'GET') { serveStatic(req, res); return; }
   res.writeHead(405).end('Method not allowed');
-});
+}
+
+const server = http.createServer(handleRequest);
 
 function lanAddresses() {
   const nets = os.networkInterfaces();
@@ -490,12 +493,41 @@ function lanAddresses() {
   return addrs;
 }
 
-server.listen(PORT, HOST, () => {
-  console.log('\n  📈  That Escalated Quickly server running!\n');
-  console.log('  On this computer:   http://localhost:' + PORT);
-  for (const addr of lanAddresses()) {
-    console.log('  On your LAN:         http://' + addr + ':' + PORT);
+if (require.main === module) {
+  server.listen(PORT, HOST, () => {
+    console.log('\n  📈  That Escalated Quickly server running!\n');
+    console.log('  On this computer:   http://localhost:' + PORT);
+    for (const addr of lanAddresses()) {
+      console.log('  On your LAN:         http://' + addr + ':' + PORT);
+    }
+    console.log('\n  Share a LAN address with players on the same network.');
+    console.log('  Press Ctrl+C to stop.\n');
+  });
+}
+
+// Admin "terminate": wipe the room back to empty (everyone loses their seat;
+// the next person to join becomes admin) and tell every open page it ended.
+function terminate() {
+  for (const k of Object.keys(game)) delete game[k];
+  Object.assign(game, structuredClone(INITIAL_GAME));
+  for (const res of clients.values()) {
+    try { res.write('event: terminated\ndata: {}\n\n'); res.end(); } catch {}
   }
-  console.log('\n  Share a LAN address with players on the same network.');
-  console.log('  Press Ctrl+C to stop.\n');
-});
+  clients.clear();
+}
+
+// Lightweight status for the main menu (no secrets: never exposes player ids).
+function summary(viewerId) {
+  const players = game.players || [];
+  const admin = players.find((p) => p.id === game.hostId);
+  return {
+    phase: game.phase,
+    players: players.length,
+    connected: players.filter((p) => p.connected).length,
+    admin: admin ? admin.name : null,
+    joined: !!viewerId && players.some((p) => p.id === viewerId),
+    isAdmin: !!viewerId && game.hostId === viewerId,
+  };
+}
+
+module.exports = { handleRequest, summary, terminate };

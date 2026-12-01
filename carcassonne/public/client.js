@@ -23,7 +23,7 @@ let drag = null;
 // ---- networking -------------------------------------------------------------
 
 async function action(type, extra = {}) {
-  const res = await fetch('/api/action', {
+  const res = await fetch('api/action', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ type, playerId, ...extra }),
@@ -42,7 +42,7 @@ async function act(type, extra) {
 function connectEvents() {
   if (!playerId) return;
   if (evtSource) evtSource.close();
-  evtSource = new EventSource('/api/events?playerId=' + encodeURIComponent(playerId));
+  evtSource = new EventSource('api/events?playerId=' + encodeURIComponent(playerId));
   evtSource.onmessage = (e) => {
     state = JSON.parse(e.data);
     setConnection(true);
@@ -110,7 +110,7 @@ function renderLobby() {
     row.innerHTML =
       `<span class="dot" style="background:${p.color}"></span>` +
       `<span class="pname">${escapeHtml(p.name)}</span>` +
-      `<span class="tag">${p.id === state.hostId ? 'host' : ''}` +
+      `<span class="tag">${p.id === state.hostId ? 'admin' : ''}` +
       `${p.id === playerId ? ' (you)' : ''}</span>` +
       `<span class="conn ${p.connected ? 'on' : 'off'}">●</span>`;
     list.appendChild(row);

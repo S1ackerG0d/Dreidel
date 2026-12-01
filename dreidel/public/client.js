@@ -11,7 +11,7 @@ let spinAnimTimer = null;
 // Networking
 // ---------------------------------------------------------------------------
 async function action(type, extra = {}) {
-  const res = await fetch('/api/action', {
+  const res = await fetch('api/action', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ type, playerId, ...extra }),
@@ -26,7 +26,7 @@ async function action(type, extra = {}) {
 function connectEvents() {
   if (!playerId) return;
   if (evtSource) evtSource.close();
-  evtSource = new EventSource('/api/events?playerId=' + encodeURIComponent(playerId));
+  evtSource = new EventSource('api/events?playerId=' + encodeURIComponent(playerId));
 
   evtSource.onmessage = (e) => {
     state = JSON.parse(e.data);
@@ -104,7 +104,7 @@ function tag(text, cls) {
 
 function playerLine(p, opts = {}) {
   const tags = [];
-  if (p.id === state.hostId) tags.push(tag('host', 'host'));
+  if (p.id === state.hostId) tags.push(tag('admin', 'host'));
   if (p.id === playerId) tags.push(tag('you', 'you'));
   if (!p.connected) tags.push(tag('offline', 'offline'));
   const cls = [opts.current ? 'current' : '', p.out ? 'out' : ''].join(' ').trim();
@@ -228,7 +228,7 @@ window.addEventListener('beforeunload', () => {
   // mid-game keeps your seat (reconnect happens via the stored playerId).
   if (playerId && state && state.phase === 'lobby' && navigator.sendBeacon) {
     navigator.sendBeacon(
-      '/api/action',
+      'api/action',
       new Blob([JSON.stringify({ type: 'leave', playerId })], { type: 'application/json' })
     );
   }

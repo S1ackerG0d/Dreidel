@@ -1,5 +1,7 @@
 # 🏰 Carcassonne — LAN edition
 
+> **One server for everything:** from the repo root run `npm start` (or `node server.js`), open the printed address, and pick this game from the menu — it lives at `/carcassonne/`. The first person to join becomes the game's **admin** (the old “host”). The standalone command below still works if you only want this one game on its own port.
+
 The classic tile-laying game, complete with the **72 tiles of the original base
 game** (all 24 tile types, A–X, in their official distribution) and **farmer
 scoring**. For 2–5 players on the same network: the server owns the game, and

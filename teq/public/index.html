@@ -4,9 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>That Escalated Quickly — LAN</title>
-  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <a href="/" class="lan-menu-link" style="position:fixed;top:8px;left:8px;z-index:1000;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font:600 13px/1.2 system-ui,sans-serif;text-decoration:none;">← All games</a>
   <div id="app">
     <header>
       <h1>📈 That Escalated Quickly</h1>
@@ -37,7 +38,7 @@
         <button id="start-btn">Start game</button>
         <p class="hint">Need at least 3 players. Work together to earn 3 Good Cards before collecting 3 Bad Cards.</p>
       </div>
-      <p id="wait-host" class="hint hidden">Waiting for the host to start…</p>
+      <p id="wait-host" class="hint hidden">Waiting for the admin to start…</p>
       <ul id="lobby-players" class="player-list"></ul>
     </section>
 
@@ -124,7 +125,7 @@
 
       <div class="card">
         <button id="next-round-btn" class="hidden">Next round →</button>
-        <p id="wait-next" class="hint hidden">Waiting for the host to start the next round…</p>
+        <p id="wait-next" class="hint hidden">Waiting for the admin to start the next round…</p>
       </div>
     </section>
 
@@ -134,7 +135,7 @@
         <h2 id="gameover-text"></h2>
         <p id="gameover-score" class="hint" style="margin:0.4rem 0 0.8rem"></p>
         <button id="new-game-btn" class="hidden">Play again</button>
-        <p id="wait-newgame" class="hint hidden">Waiting for the host…</p>
+        <p id="wait-newgame" class="hint hidden">Waiting for the admin…</p>
       </div>
       <div class="card">
         <h2>Log</h2>
@@ -142,6 +143,7 @@
       </div>
     </section>
   </div>
-  <script src="/client.js"></script>
+  <script src="/hub.js"></script>
+  <script src="client.js"></script>
 </body>
 </html>
