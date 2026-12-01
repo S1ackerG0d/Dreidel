@@ -30,7 +30,13 @@ in (or check on another game) at any time.
 
 Each game has its own independent room. **Whoever joins a game first becomes
 its admin** — the admin changes the settings, starts the game, and resets it.
-If the admin leaves the game, the next player in the list takes over. The menu
+If the admin leaves the game, the next player in the list takes over.
+
+The admin can also **end the game** with the red **⏹ End game** button, at the
+top of the game page or on that game's card in the menu. This wipes the room:
+everyone loses their seat and is sent back to the menu with a "was ended by
+its admin" notice. The game is then empty again, and the next person to join
+becomes its new admin. The menu
 shows, for every game, whether it's empty, in the lobby or in progress, how
 many players are in it, who the admin is, and whether *you* are in it / its
 admin.
@@ -77,9 +83,11 @@ sudo firewall-cmd --add-port=4000/tcp   # Fedora/RHEL (firewalld)
 
 - `server.js` — the one server. Serves the menu (`menu/index.html`) at `/`,
   reports each room's status at `/api/games`, and hands `/<game>/…` requests to
-  that game's module.
-- `<game>/server.js` — each game's logic. It exports `handleRequest` and
-  `summary`; run directly (`node rps/server.js`) it still works standalone on
+  that game's module. `POST /api/terminate` lets a game's admin end it.
+- `menu/hub.js` — loaded by every game page; adds the admin's End game button
+  and sends players back to the menu when their game is ended.
+- `<game>/server.js` — each game's logic. It exports `handleRequest`,
+  `summary` and `terminate`; run directly (`node rps/server.js`) it still works standalone on
   its own port.
 - `<game>/public/` — each game's browser client. It uses relative URLs, so it
   works both under `/<game>/` and standalone.
@@ -87,5 +95,5 @@ sudo firewall-cmd --add-port=4000/tcp   # Fedora/RHEL (firewalld)
 ### Adding a game
 
 Put it in its own folder with a `server.js` that exports `handleRequest(req,
-res)` and `summary(viewerId)` (copy any existing game), give its client
-relative URLs, and add an entry to the `GAMES` list in the root `server.js`.
+res)`, `summary(viewerId)` and `terminate()` (copy any existing game), give
+its client relative URLs, load `/hub.js` before its own scripts, and add an entry to the `GAMES` list in the root `server.js`.

@@ -299,6 +299,16 @@ function handleRequest(req, res) {
 
 const server = http.createServer(handleRequest);
 
+// Admin "terminate": wipe the room back to empty (everyone loses their seat;
+// the next person to join becomes admin) and tell every open page it ended.
+function terminate() {
+  room = freshRoom();
+  for (const res of clients.values()) {
+    try { res.write('event: terminated\ndata: {}\n\n'); res.end(); } catch {}
+  }
+  clients.clear();
+}
+
 // Lightweight status for the main menu (no secrets: never exposes player ids).
 function summary(viewerId) {
   const players = room.players || [];
@@ -337,6 +347,7 @@ if (require.main === module) {
 module.exports = {
   handleRequest,
   summary,
+  terminate,
   handleAction,
   getRoom: () => room,
   resetRoom: () => { room = freshRoom(); clients.clear(); },

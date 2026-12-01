@@ -72,6 +72,26 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // POST /api/terminate {game, playerId} → the game's admin ends it for everyone.
+  if (pathname === '/api/terminate' && req.method === 'POST') {
+    let body = '';
+    req.on('data', (chunk) => { body += chunk; if (body.length > 1e4) req.destroy(); });
+    req.on('end', () => {
+      let parsed;
+      try { parsed = JSON.parse(body || '{}'); } catch { sendJson(res, 400, { error: 'Invalid JSON.' }); return; }
+      const mod = handlers.get(parsed.game);
+      if (!mod) { sendJson(res, 404, { error: 'Unknown game.' }); return; }
+      if (!parsed.playerId || !mod.summary(String(parsed.playerId)).isAdmin) {
+        sendJson(res, 403, { error: 'Only the admin can end this game.' });
+        return;
+      }
+      mod.terminate();
+      console.log(`  ⏹  ${parsed.game} was ended by its admin.`);
+      sendJson(res, 200, { ok: true });
+    });
+    return;
+  }
+
   // /<game> or /<game>/… → hand off to that game with the prefix stripped.
   const m = pathname.match(/^\/([a-z]+)(\/.*)?$/);
   if (m && handlers.has(m[1])) {

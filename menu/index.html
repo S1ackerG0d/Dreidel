@@ -32,12 +32,16 @@
     .pill.live { color: var(--warn); }
     .pill.you { background: var(--accent); color: #1a1a1a; font-weight: 600; }
     .err { color: var(--warn); }
+    .notice { margin: 0 0 20px; padding: 10px 14px; border-radius: 10px; background: #2b2e40; border-left: 4px solid var(--warn); }
+    .notice[hidden] { display: none; }
+    .end-btn { margin-left: auto; padding: 3px 10px; border: 0; border-radius: 999px; background: #c0392b; color: #fff; font: 600 .8rem system-ui, sans-serif; cursor: pointer; }
   </style>
 </head>
 <body>
   <main>
     <h1>🎉 LAN Party Games</h1>
     <p class="sub">Pick a game. The first person to join a game becomes its admin and decides when it starts.</p>
+    <p id="notice" class="notice" hidden></p>
     <div id="grid" class="grid"></div>
     <p id="err" class="err"></p>
   </main>
@@ -66,6 +70,7 @@
       }
       if (s.isAdmin) pills.push('<span class="pill you">You’re the admin</span>');
       else if (s.joined) pills.push('<span class="pill you">You’re in</span>');
+      if (s.isAdmin) pills.push('<button type="button" class="end-btn" data-end="1">⏹ End game</button>');
       return pills.join('');
     }
 
@@ -79,7 +84,7 @@
         // First load has no ids yet — immediately re-query with saved ids.
         if (!q.toString() && games.some((g) => savedId(g.id))) return refresh();
         grid.innerHTML = games.map((g) => `
-          <a class="game" href="/${g.id}/">
+          <a class="game" href="/${g.id}/" data-game="${g.id}" data-name="${esc(g.name)}">
             <div class="top">
               <span class="emoji">${g.emoji}</span>
               <div><div class="name">${esc(g.name)}</div><div class="count">${esc(g.players)} players</div></div>
@@ -92,6 +97,38 @@
         errEl.textContent = 'Can’t reach the server — retrying…';
       }
     }
+    // Admin "End game" straight from the menu card.
+    grid.addEventListener('click', async (e) => {
+      if (!e.target.closest('[data-end]')) return;
+      e.preventDefault();
+      const card = e.target.closest('a.game');
+      const game = card.dataset.game;
+      if (!confirm(`End ${card.dataset.name} for everyone? All players lose their seats.`)) return;
+      const res = await fetch('/api/terminate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ game, playerId: savedId(game) }),
+      }).catch(() => null);
+      if (res && res.ok) { try { localStorage.removeItem(game + '_player_id'); } catch {} showNotice(`${card.dataset.name} was ended.`); }
+      else alert(((res && await res.json().catch(() => ({}))) || {}).error || 'Could not end the game.');
+      refresh();
+    });
+
+    function showNotice(text) {
+      const n = document.getElementById('notice');
+      n.textContent = text;
+      n.hidden = false;
+    }
+    // Arrived here because the admin ended the game you were in.
+    const ended = new URLSearchParams(location.search).get('ended');
+    if (ended) {
+      history.replaceState(null, '', '/');
+      fetch('/api/games').then((r) => r.json()).then(({ games }) => {
+        const g = games.find((x) => x.id === ended);
+        if (g) showNotice(`${g.emoji} ${g.name} was ended by its admin.`);
+      }).catch(() => {});
+    }
+
     refresh();
     setInterval(refresh, 3000);
   </script>

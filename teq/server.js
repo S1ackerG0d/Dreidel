@@ -118,6 +118,7 @@ const game = {
   roundResult: null,   // 'good' | 'bad'
   log: [],
 };
+const INITIAL_GAME = structuredClone(game);
 
 const clients = new Map();
 
@@ -504,6 +505,17 @@ if (require.main === module) {
   });
 }
 
+// Admin "terminate": wipe the room back to empty (everyone loses their seat;
+// the next person to join becomes admin) and tell every open page it ended.
+function terminate() {
+  for (const k of Object.keys(game)) delete game[k];
+  Object.assign(game, structuredClone(INITIAL_GAME));
+  for (const res of clients.values()) {
+    try { res.write('event: terminated\ndata: {}\n\n'); res.end(); } catch {}
+  }
+  clients.clear();
+}
+
 // Lightweight status for the main menu (no secrets: never exposes player ids).
 function summary(viewerId) {
   const players = game.players || [];
@@ -518,4 +530,4 @@ function summary(viewerId) {
   };
 }
 
-module.exports = { handleRequest, summary };
+module.exports = { handleRequest, summary, terminate };
