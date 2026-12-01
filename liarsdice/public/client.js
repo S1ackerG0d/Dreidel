@@ -203,10 +203,12 @@ function renderPlay() {
       (r.losers.length === 1
         ? `<b>${r.losers[0] === playerId ? 'You lose' : escapeHtml(nameOf(r.losers[0])) + ' loses'}</b> a die.`
         : `<b>Everyone else loses a die${lostMe ? ' — including you' : ''}.</b>`);
-    const canNext = playerId === state.hostId || playerId === state.nextStarterId;
+    const rollers = state.nextRollers || [];
+    const canNext = rollers.includes(playerId);
     $('next-btn').classList.toggle('hidden', !canNext);
+    const waitFor = rollers.length === 1 ? nameOf(rollers[0]) : 'one of the players who lost a die';
     $('next-hint').textContent = `${state.nextStarterId === playerId ? 'You open' : nameOf(state.nextStarterId) + ' opens'} the next round.` +
-      (canNext ? '' : ' Waiting for them or the admin to roll…');
+      (canNext ? '' : ` Waiting for ${waitFor} to roll…`);
   }
 
   // Your dice

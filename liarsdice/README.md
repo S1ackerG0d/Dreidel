@@ -27,8 +27,10 @@ node liarsdice/server.js        # from the repo root, port 3700
    - **Call Liar!** — challenge the last bid. All dice are revealed. If there
      are fewer than bid, the bidder loses a die; otherwise the caller does.
    - **Call Spot on!** *(if enabled)* — see below.
-4. Whoever lost a die opens the next round. If they're out of dice, the next
-   player does. Run out of dice and you're out; **the last player with dice
+4. After the reveal, only the player who lost a die gets the **Next round**
+   button (after a correct Spot On, any of the players who lost one). Whoever
+   lost a die opens the next round; if they're out of dice, the next player
+   does. Run out of dice and you're out; **the last player with dice
    wins**.
 
 ## Rule toggles

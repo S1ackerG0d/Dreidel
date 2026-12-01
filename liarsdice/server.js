@@ -234,6 +234,15 @@ function removePlayer(idx) {
   }
 }
 
+// Who may press "Next round": the player(s) who lost a die this round (after a
+// successful Spot On that's everyone but the caller). If they've all left the
+// game, the next opener can roll on instead so the game never gets stuck.
+function nextRollers() {
+  if (game.phase !== 'reveal' || !game.result) return [];
+  const losers = game.result.losers.filter((id) => findPlayer(id));
+  return losers.length ? losers : [game.nextStarterId];
+}
+
 // ---------------------------------------------------------------------------
 // Per-player view: you only ever see your own dice — until a challenge
 // reveals every cup.
@@ -249,6 +258,7 @@ function stateFor(viewerId) {
     bids: game.bids,
     result: game.result,
     nextStarterId: game.nextStarterId,
+    nextRollers: nextRollers(),
     winnerId: game.winnerId,
     totalDice: totalDice(),
     players: game.players.map((p) => ({
@@ -348,8 +358,8 @@ function handleAction(body) {
 
     case 'nextRound': {
       if (game.phase !== 'reveal') return bad('The round isn’t over.');
-      if (!isHost && body.playerId !== game.nextStarterId) {
-        return bad('The admin or the next opener starts the next round.', 403);
+      if (!nextRollers().includes(body.playerId)) {
+        return bad('Only the player who lost a die starts the next round.', 403);
       }
       startRound(game.nextStarterId);
       broadcast();
