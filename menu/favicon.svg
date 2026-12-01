@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#12131a"/>
+  <!-- spinning dreidel -->
+  <g transform="rotate(-14 32 34)">
+    <rect x="28" y="5" width="8" height="13" rx="3" fill="#f5c542"/>
+    <path d="M15 18 H49 V40 L32 59 L15 40 Z" fill="#f5c542"/>
+    <path d="M32 18 H49 V40 L32 59 Z" fill="#d9a521"/>
+    <path d="M22 25 H27 V35 H21" fill="none" stroke="#12131a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- motion swooshes -->
+  <path d="M7 30 Q10 40 15 46" fill="none" stroke="#f08a4b" stroke-width="3" stroke-linecap="round"/>
+  <path d="M57 26 Q55 36 50 42" fill="none" stroke="#f08a4b" stroke-width="3" stroke-linecap="round"/>
+</svg>
