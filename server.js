@@ -25,6 +25,7 @@ const GAMES = [
   { id: 'carcassonne', name: 'Carcassonne', emoji: '🏰', players: '2–5', blurb: 'Lay tiles, claim roads and cities with your meeples.' },
   { id: 'battleship', name: 'Battleship', emoji: '🚢', players: '2', blurb: 'Hide your fleet, call your shots, sink theirs.' },
   { id: 'wavelength', name: 'Wavelength', emoji: '🎯', players: '2–12', blurb: 'Read the psychic’s mind and turn the dial.' },
+  { id: 'mafia', name: 'Mafia', emoji: '🔫', players: '7', blurb: 'The app moderates: secret roles, day votes, night kills.' },
 ];
 
 // Load every game's request handler (each game module no longer listens on

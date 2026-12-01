@@ -1,0 +1,148 @@
+:root {
+  --bg: #1a1416;
+  --card: #2a2024;
+  --card-2: #221a1d;
+  --border: #3d2f34;
+  --accent: #e8b04b;
+  --accent-2: #b8323f;
+  --text: #f3ecee;
+  --muted: #b5a5aa;
+  --danger: #ff6b6b;
+  --ok: #54d18c;
+  --night: #8aa0ff;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: radial-gradient(circle at 50% -10%, #4a2a2a, var(--bg) 60%);
+  color: var(--text);
+  min-height: 100vh;
+  transition: background 0.6s;
+}
+body.night {
+  --card: #1b1f36;
+  --card-2: #151831;
+  --border: #2c3360;
+  --muted: #a3a9d4;
+  background: radial-gradient(circle at 50% -10%, #23295a, #0b0d1c 60%);
+}
+
+#app { max-width: 760px; margin: 0 auto; padding: 1.2rem 1rem 3rem; }
+header { text-align: center; margin-bottom: 1rem; }
+header h1 { font-size: 2.3rem; margin: 0.2rem 0; }
+
+.status { color: var(--muted); font-size: 0.85rem; margin: 0; }
+.status.online { color: var(--ok); }
+.status.offline { color: var(--danger); }
+
+.card {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 1.1rem;
+  margin-bottom: 1rem;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+}
+h2 { margin-top: 0; }
+.hidden { display: none !important; }
+
+.field { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; margin: 0.6rem 0; }
+.hint { color: var(--muted); font-size: 0.92rem; margin: 0.2rem 0 0.7rem; }
+label { color: var(--muted); }
+label.check { display: flex; gap: 0.5rem; align-items: center; margin: 0.4rem 0; color: var(--text); }
+
+input[type="text"], select {
+  padding: 0.65rem 0.8rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card-2);
+  color: var(--text);
+  font-size: 1rem;
+}
+input[type="text"] { flex: 1; min-width: 120px; }
+
+button {
+  padding: 0.65rem 1.2rem;
+  border: none;
+  border-radius: 10px;
+  background: var(--accent-2);
+  color: white;
+  font-size: 0.97rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover { filter: brightness(1.12); }
+button:disabled { opacity: 0.5; cursor: not-allowed; filter: none; }
+button.secondary { background: #4a3a40; }
+body.night button.secondary { background: #343a6a; }
+button.small { padding: 0.35rem 0.8rem; font-size: 0.85rem; }
+
+.error { color: var(--danger); min-height: 1.2em; margin: 0.3rem 0 0; }
+
+/* Phase */
+.phase-banner {
+  text-align: center; font-size: 1.8rem; font-weight: 800; margin: 0 0 1rem;
+  padding: 0.6rem; border-radius: 16px; background: var(--card);
+}
+.phase-banner.day { color: var(--accent); }
+.phase-banner.night { color: var(--night); }
+.phase-banner.over { color: var(--ok); }
+.announcement { border-left: 5px solid var(--accent); font-size: 1.05rem; }
+body.night .announcement { border-left-color: var(--night); }
+
+/* Role card */
+.role-card { text-align: center; padding: 1.4rem 1.1rem; }
+.role-card .label { color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.78rem; margin-top: 0.6rem; }
+.role-card .big { font-size: 2rem; font-weight: 800; margin: 0.2rem 0; }
+.role-card .team { color: var(--muted); font-weight: 600; margin-bottom: 0.4rem; }
+.role-card.role-mafia { background: linear-gradient(145deg, #5a1f2a, #34141c); }
+.role-card.role-mafia .big { color: #ff8a8a; }
+.role-card.role-cop .big { color: #7fb6ff; }
+.role-card.role-doctor .big { color: #7fe0a8; }
+.role-card.dead { opacity: 0.75; }
+.role-card .mates { margin: 0.4rem 0; }
+.dead-note { color: var(--danger); font-weight: 600; }
+.investigations { list-style: none; padding: 0; margin: 0.3rem 0 0.6rem; text-align: left; }
+.investigations li { padding: 0.35rem 0.6rem; background: var(--card-2); border-radius: 8px; margin-bottom: 0.3rem; }
+.bad { color: var(--danger); font-weight: 800; }
+.good { color: var(--ok); font-weight: 800; }
+
+/* Targets */
+.targets { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.5rem; }
+button.target {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; text-align: left;
+  background: var(--card-2); border: 2px solid var(--border); color: var(--text);
+}
+button.target:disabled { opacity: 0.85; }
+button.target.selected { border-color: var(--accent); background: #3d2a20; }
+body.night button.target.selected { border-color: var(--night); background: #252c5c; }
+.tname { font-weight: 700; }
+.tnote { font-size: 0.8rem; color: var(--muted); font-weight: 400; }
+.tnote b { color: var(--accent); }
+.status-line { margin: 0.8rem 0 0; font-weight: 600; }
+.tie { margin: 0 0 0.8rem; padding: 0.6rem 0.8rem; border-radius: 10px; background: #4a3512; color: var(--accent); font-weight: 600; }
+.result { font-size: 1.3rem; text-align: center; margin: 0.8rem 0 0.2rem; }
+
+/* Players */
+.player-list { list-style: none; padding: 0; margin: 0; }
+.player-list li {
+  display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
+  padding: 0.55rem 0.8rem; border-radius: 10px; margin-bottom: 0.4rem; background: var(--card-2);
+}
+.player-list li.is-dead .pname { text-decoration: line-through; opacity: 0.6; }
+.pname { font-weight: 600; }
+.tag { font-size: 0.72rem; padding: 0.1rem 0.45rem; border-radius: 999px; margin-left: 0.4rem; white-space: nowrap; }
+.tag.host { background: var(--accent); color: #2a1a00; }
+.tag.you { background: var(--ok); color: #08200f; }
+.tag.offline { background: #555; color: #fff; }
+.tag.dead { background: #000; color: #ccc; }
+.tag.role-mafia { background: #b8323f; color: #fff; }
+.tag.role-cop { background: #2f5fa8; color: #fff; }
+.tag.role-doctor { background: #2f8a57; color: #fff; }
+.tag.role-villager { background: #6b5d4a; color: #fff; }
+
+.log { list-style: none; padding: 0; margin: 0; max-height: 240px; overflow-y: auto; }
+.log li { padding: 0.35rem 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; color: var(--muted); }
+.log li:last-child { border-bottom: none; }

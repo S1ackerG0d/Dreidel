@@ -78,6 +78,7 @@ sudo firewall-cmd --add-port=4000/tcp   # Fedora/RHEL (firewalld)
 | 🏰 Carcassonne — full 72-tile set with farmers | `/carcassonne/` | 2–5 | [`carcassonne/README.md`](carcassonne/README.md) |
 | 🚢 Battleship — two-player naval duel | `/battleship/` | 2 | [`battleship/README.md`](battleship/README.md) |
 | 🎯 Wavelength — the psychic clue wheel | `/wavelength/` | 2–12 | [`wavelength/README.md`](wavelength/README.md) |
+| 🔫 Mafia — the app is the moderator (talk happens on Discord) | `/mafia/` | 7 | [`mafia/README.md`](mafia/README.md) |
 
 ## How it fits together
 
