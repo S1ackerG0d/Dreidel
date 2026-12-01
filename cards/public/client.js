@@ -10,7 +10,7 @@ let evtSource = null;
 // Networking
 // ---------------------------------------------------------------------------
 async function action(type, extra = {}) {
-  const res = await fetch('/api/action', {
+  const res = await fetch('api/action', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ type, playerId, ...extra }),
@@ -23,7 +23,7 @@ async function action(type, extra = {}) {
 function connectEvents() {
   if (!playerId) return;
   if (evtSource) evtSource.close();
-  evtSource = new EventSource('/api/events?playerId=' + encodeURIComponent(playerId));
+  evtSource = new EventSource('api/events?playerId=' + encodeURIComponent(playerId));
   evtSource.onmessage = (e) => {
     state = JSON.parse(e.data);
     setConnection(true);

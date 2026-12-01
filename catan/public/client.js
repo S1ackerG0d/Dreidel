@@ -25,7 +25,7 @@ let forcedSel = { wood: 0, brick: 0, sheep: 0, wheat: 0, ore: 0 };
 // Networking
 // ---------------------------------------------------------------------------
 async function action(type, extra = {}) {
-  const res = await fetch('/api/action', {
+  const res = await fetch('api/action', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ type, playerId, ...extra }),
@@ -45,7 +45,7 @@ async function act(type, extra) {
 function connectEvents() {
   if (!playerId) return;
   if (evtSource) evtSource.close();
-  evtSource = new EventSource('/api/events?playerId=' + encodeURIComponent(playerId));
+  evtSource = new EventSource('api/events?playerId=' + encodeURIComponent(playerId));
   evtSource.onmessage = (e) => { state = JSON.parse(e.data); setConnection(true); render(); };
   evtSource.onerror = () => setConnection(false);
 }
@@ -91,7 +91,7 @@ function ownerColor(id) {
 
 function playerTags(p) {
   const tags = [];
-  if (p.id === state.hostId) tags.push('<span class="tag host">host</span>');
+  if (p.id === state.hostId) tags.push('<span class="tag host">admin</span>');
   if (p.id === playerId) tags.push('<span class="tag you">you</span>');
   if (p.hasLongestRoad) tags.push('<span class="tag road">road</span>');
   if (p.hasLargestArmy) tags.push('<span class="tag army">army</span>');

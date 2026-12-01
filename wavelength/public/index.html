@@ -4,9 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Wavelength — LAN</title>
-  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <a href="/" class="lan-menu-link" style="position:fixed;top:8px;left:8px;z-index:1000;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font:600 13px/1.2 system-ui,sans-serif;text-decoration:none;">← All games</a>
   <div id="app">
     <header>
       <h1>🎯 Wavelength</h1>
@@ -36,7 +37,7 @@
         <p class="hint">Need at least 2 players — 4+ is the sweet spot. Since there are no
           hint cards, the psychic makes up their own spectrum each round.</p>
       </div>
-      <p id="wait-host" class="hint hidden">Waiting for the host to start…</p>
+      <p id="wait-host" class="hint hidden">Waiting for the admin to start…</p>
       <ul id="lobby-players" class="player-list"></ul>
     </section>
 
@@ -121,6 +122,6 @@
       </div>
     </section>
   </div>
-  <script src="/client.js"></script>
+  <script src="client.js"></script>
 </body>
 </html>

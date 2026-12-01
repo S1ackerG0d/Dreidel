@@ -1,5 +1,7 @@
 # 🎲 Settlers — LAN Party Edition
 
+> **One server for everything:** from the repo root run `npm start` (or `node server.js`), open the printed address, and pick this game from the menu — it lives at `/catan/`. The first person to join becomes the game's **admin** (the old “host”). The standalone command below still works if you only want this one game on its own port.
+
 A self-hosted **Settlers of Catan** (core base game) you run on your own PC.
 Everyone on the same network joins from a phone or laptop browser, taps a hex
 board to build, and races to **10 victory points**.

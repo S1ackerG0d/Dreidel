@@ -4,9 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rock Paper Scissors — LAN</title>
-  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <a href="/" class="lan-menu-link" style="position:fixed;top:8px;left:8px;z-index:1000;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font:600 13px/1.2 system-ui,sans-serif;text-decoration:none;">← All games</a>
   <div id="app">
     <header>
       <h1>✊✋✌️ Rock Paper Scissors</h1>
@@ -35,7 +36,7 @@
         <button id="start-btn">Start match</button>
         <p class="hint">Need at least 2 players. Each round you earn a point for every opponent your throw beats.</p>
       </div>
-      <p id="wait-host" class="hint hidden">Waiting for the host to start…</p>
+      <p id="wait-host" class="hint hidden">Waiting for the admin to start…</p>
       <ul id="lobby-players" class="player-list"></ul>
     </section>
 
@@ -78,6 +79,6 @@
       </div>
     </section>
   </div>
-  <script src="/client.js"></script>
+  <script src="client.js"></script>
 </body>
 </html>

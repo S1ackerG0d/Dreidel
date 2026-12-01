@@ -1,81 +1,44 @@
-# 🕎 LAN Party Games
+# 🎉 LAN Party Games
 
 Self-hosted multiplayer party games for your own Linux PC. Everyone on the same
 network joins from their phone or laptop browser — no app installs, no internet
-required, **zero dependencies**. Ten games live here:
-
-- **🕎 Dreidel** — `node server.js` (port 3000) — the full dreidel game below.
-- **🃏 Card Table** — `node cards/server.js` (port 3100) — a shared 52-card deck
-  with dealing, drawing, a face-up table pile, and private hands. See
-  [`cards/README.md`](cards/README.md).
-- **Spyfall** — `node spyfall/server.js` (port 3200) — the hidden-role game where
-  everyone shares a location except one secret spy. Secret role cards, a synced
-  timer, accusation voting, and scoring. See [`spyfall/README.md`](spyfall/README.md).
-- **Bananagrams** — `node bananagrams/server.js` (port 3300) — the tile-rush word
-  game; each player builds a private crossword, with Peel/Dump/Bananas and a
-  connected-grid referee. See [`bananagrams/README.md`](bananagrams/README.md).
-- **Rock Paper Scissors** — `node rps/server.js` (port 3400) — simultaneous secret
-  throws for 2–12 players with round-robin scoring, first to a target score wins.
-  See [`rps/README.md`](rps/README.md).
-- **🎲 Settlers** — `node catan/server.js` (port 3500) — Settlers of Catan (core
-  base game) for 2–4 players: a clickable hex board, dice and resources, roads /
-  settlements / cities, the robber, development cards, harbours, and longest
-  road / largest army. First to 10 points wins. Includes the official **"Catan
-  for Two"** 2-player variant (neutral blockers, double dice, trade tokens). See
-  [`catan/README.md`](catan/README.md).
-- **📈 That Escalated Quickly** — `node teq/server.js` (port 3600) — cooperative
-  party game for 3–10 players. Each player holds a secret number 1–10 and answers
-  a question hinting at it; the Organizer must sort everyone lowest to highest.
-  Earn 3 Good Cards together before collecting 3 Bad Cards. See
-  [`teq/README.md`](teq/README.md).
-- **🏰 Carcassonne** — `node carcassonne/server.js` (port 3700) — the tile-laying
-  game for 2–5 players with the full original 72-tile set. Draw a tile, rotate
-  it so the edges line up, place a meeple to claim a road / city / cloister —
-  or lay a farmer in a field for end-game scoring — as the map grows. Everyone
-  watches the board live from their own browser. See
-  [`carcassonne/README.md`](carcassonne/README.md).
-- **🚢 Battleship** — `node battleship/server.js` (port 3800) — the classic
-  two-player naval duel. Each admiral secretly places a five-ship fleet on a
-  hidden 10×10 grid, then you take turns calling shots; ships are revealed only
-  when sunk. See [`battleship/README.md`](battleship/README.md).
-- **🎯 Wavelength** — `node wavelength/server.js` (port 3900) — the telepathic
-  party game, wheel only (no hint-card deck). Each round a rotating psychic
-  secretly sees the target, invents a spectrum, and gives a verbal clue;
-  everyone else turns a dial on their own screen to guess where it lands.
-  See [`wavelength/README.md`](wavelength/README.md).
-
----
-
-# 🕎 Dreidel — LAN Party Edition
-
-A multiplayer [dreidel](https://en.wikipedia.org/wiki/Dreidel) game you host on
-your own Linux PC. Everyone on the same network joins from their phone or laptop
-browser — no app installs, no internet required, **zero dependencies**.
-
-## Requirements
-
-- Node.js 18 or newer (`node --version` to check)
-- All players on the same LAN / Wi-Fi as the host
+required, **zero dependencies**.
 
 ## Run it
 
+Start **one** server from the repo root — every game is served from it:
+
 ```bash
-node server.js
+npm start
 ```
 
-(or `npm start`)
-
-The server prints the addresses to share, for example:
+(or `node server.js`). It prints the addresses to share:
 
 ```
-  🕎  Dreidel game server running!
+  🎉  LAN Party Games server running!
 
   On this computer:   http://localhost:3000
   On your LAN:         http://192.168.1.42:3000
 ```
 
-Tell everyone on your network to open the **LAN address** in their browser.
-The host opens it too, enters a name, and gets a **Start game** button.
+Everyone opens the LAN address and lands on the **main menu**. Pick a game to
+join it; the **← All games** button in the top-left corner of every game takes
+you back to the menu. Your seat is kept while you're away, so you can hop back
+in (or check on another game) at any time.
+
+### Admins
+
+Each game has its own independent room. **Whoever joins a game first becomes
+its admin** — the admin changes the settings, starts the game, and resets it.
+If the admin leaves the game, the next player in the list takes over. The menu
+shows, for every game, whether it's empty, in the lobby or in progress, how
+many players are in it, who the admin is, and whether *you* are in it / its
+admin.
+
+### Requirements
+
+- Node.js 18 or newer (`node --version` to check)
+- All players on the same LAN / Wi-Fi as the host machine
 
 ### Change the port
 
@@ -85,34 +48,44 @@ PORT=8080 node server.js
 
 ### Firewall note
 
-If players can't connect, your firewall may be blocking the port. On most
-distros:
+If players can't connect, your firewall may be blocking the port:
 
 ```bash
 sudo ufw allow 3000/tcp        # Ubuntu/Debian (ufw)
+```
+
+```bash
 sudo firewall-cmd --add-port=3000/tcp   # Fedora/RHEL (firewalld)
 ```
 
-## How to play
+## The games
 
-The dreidel has four Hebrew letters. On your turn you spin, and:
+| Game | Path | Players | Rules |
+|------|------|---------|-------|
+| 🕎 Dreidel | `/dreidel/` | 2–8 | [`dreidel/README.md`](dreidel/README.md) |
+| 🃏 Card Table — shared 52-card deck, private hands, table pile | `/cards/` | 1–10 | [`cards/README.md`](cards/README.md) |
+| 🕵️ Spyfall — everyone shares a location except the spy | `/spyfall/` | 3–8 | [`spyfall/README.md`](spyfall/README.md) |
+| 🍌 Bananagrams — tile-rush word game | `/bananagrams/` | 2–8 | [`bananagrams/README.md`](bananagrams/README.md) |
+| ✊ Rock Paper Scissors — secret throws, round-robin scoring | `/rps/` | 2–12 | [`rps/README.md`](rps/README.md) |
+| 🎲 Settlers — Catan base game, plus the “Catan for Two” variant | `/catan/` | 2–4 | [`catan/README.md`](catan/README.md) |
+| 📈 That Escalated Quickly — co-op number sorting | `/teq/` | 3–10 | [`teq/README.md`](teq/README.md) |
+| 🏰 Carcassonne — full 72-tile set with farmers | `/carcassonne/` | 2–5 | [`carcassonne/README.md`](carcassonne/README.md) |
+| 🚢 Battleship — two-player naval duel | `/battleship/` | 2 | [`battleship/README.md`](battleship/README.md) |
+| 🎯 Wavelength — the psychic clue wheel | `/wavelength/` | 2–12 | [`wavelength/README.md`](wavelength/README.md) |
 
-| Letter | Name  | Action               |
-|--------|-------|----------------------|
-| נ      | Nun   | Nothing happens      |
-| ג      | Gimel | Take the whole pot   |
-| ה      | Hey   | Take half the pot    |
-| ש      | Shin  | Put one in the pot   |
+## How it fits together
 
-- Everyone starts with the same amount of gelt (coins) — the host sets this in
-  the lobby (default 10).
-- Each round everyone antes one coin into the pot; whenever the pot empties,
-  everyone antes again.
-- Run out of gelt and you're out. **Last player with gelt wins.**
+- `server.js` — the one server. Serves the menu (`menu/index.html`) at `/`,
+  reports each room's status at `/api/games`, and hands `/<game>/…` requests to
+  that game's module.
+- `<game>/server.js` — each game's logic. It exports `handleRequest` and
+  `summary`; run directly (`node rps/server.js`) it still works standalone on
+  its own port.
+- `<game>/public/` — each game's browser client. It uses relative URLs, so it
+  works both under `/<game>/` and standalone.
 
-## Notes
+### Adding a game
 
-- Up to 8 players. The first to join is the host.
-- The game runs as a single shared room — perfect for one table / party.
-- An accidental refresh during a game keeps your seat (you'll reconnect
-  automatically).
+Put it in its own folder with a `server.js` that exports `handleRequest(req,
+res)` and `summary(viewerId)` (copy any existing game), give its client
+relative URLs, and add an entry to the `GAMES` list in the root `server.js`.

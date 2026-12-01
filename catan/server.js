@@ -1150,12 +1150,12 @@ function handleAction(body) {
 
   switch (type) {
     case 'start':
-      if (!requireHost()) return { status: 403, json: { error: 'Only the host can start the game.' } };
+      if (!requireHost()) return { status: 403, json: { error: 'Only the admin can start the game.' } };
       if (game.phase !== 'lobby') return { status: 400, json: { error: 'Already started.' } };
       result = startGame();
       break;
     case 'newGame':
-      if (!requireHost()) return { status: 403, json: { error: 'Only the host can start a new game.' } };
+      if (!requireHost()) return { status: 403, json: { error: 'Only the admin can start a new game.' } };
       { const keep = game.players.map((p) => ({ id: p.id, name: p.name, color: p.color, colorName: p.colorName, connected: p.connected }));
         const variant = game.useTwoPlayerVariant;
         game = freshGame();
@@ -1165,12 +1165,12 @@ function handleAction(body) {
         addLog('Returned to the lobby.'); }
       break;
     case 'setVariant':
-      if (!requireHost()) return { status: 403, json: { error: 'Only the host can change the game mode.' } };
+      if (!requireHost()) return { status: 403, json: { error: 'Only the admin can change the game mode.' } };
       if (game.phase !== 'lobby') return { status: 400, json: { error: 'You can only change the mode in the lobby.' } };
       game.useTwoPlayerVariant = !!body.on;
       addLog(game.useTwoPlayerVariant
-        ? 'Host enabled the official 2-player variant.'
-        : 'Host disabled the 2-player variant.');
+        ? 'Admin enabled the official 2-player variant.'
+        : 'Admin disabled the 2-player variant.');
       break;
     case 'placeSettlement': result = buildSettlement(playerId, body.vertexId); break;
     case 'placeRoad': result = buildRoad(playerId, body.edgeId); break;
@@ -1258,7 +1258,7 @@ function handleSSE(req, res, playerId) {
   });
 }
 
-const server = http.createServer((req, res) => {
+function handleRequest(req, res) {
   const url = new URL(req.url, `http://${req.headers.host}`);
   if (url.pathname === '/api/events' && req.method === 'GET') {
     const playerId = url.searchParams.get('playerId');
@@ -1283,7 +1283,23 @@ const server = http.createServer((req, res) => {
   }
   if (req.method === 'GET') { serveStatic(req, res); return; }
   res.writeHead(405).end('Method not allowed');
-});
+}
+
+const server = http.createServer(handleRequest);
+
+// Lightweight status for the main menu (no secrets: never exposes player ids).
+function summary(viewerId) {
+  const players = game.players || [];
+  const admin = players.find((p) => p.id === game.hostId);
+  return {
+    phase: game.phase,
+    players: players.length,
+    connected: players.filter((p) => p.connected).length,
+    admin: admin ? admin.name : null,
+    joined: !!viewerId && players.some((p) => p.id === viewerId),
+    isAdmin: !!viewerId && game.hostId === viewerId,
+  };
+}
 
 function lanAddresses() {
   const nets = os.networkInterfaces();
@@ -1307,4 +1323,6 @@ if (require.main === module) {
 }
 
 // Exposed for tests (no HTTP needed).
-module.exports = { handleAction, getGame: () => game, TOPO };
+module.exports = {
+  handleRequest,
+  summary, handleAction, getGame: () => game, TOPO };

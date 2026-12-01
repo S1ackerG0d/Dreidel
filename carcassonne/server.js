@@ -142,7 +142,7 @@ function handleAction(body) {
 
   switch (type) {
     case 'start':
-      if (!isHost) return err(403, 'Only the host can start the game.');
+      if (!isHost) return err(403, 'Only the admin can start the game.');
       if (room.phase !== 'lobby') return err(400, 'Already started.');
       if (room.players.length < 2) return err(400, 'Need at least 2 players.');
       room.game = new Game(room.players.map((p) => ({ name: p.name, color: p.color })));
@@ -151,7 +151,7 @@ function handleAction(body) {
       break;
 
     case 'newGame':
-      if (!isHost) return err(403, 'Only the host can return to the lobby.');
+      if (!isHost) return err(403, 'Only the admin can return to the lobby.');
       room.phase = 'lobby';
       room.game = null;
       break;
@@ -266,7 +266,7 @@ function handleSSE(req, res, playerId) {
   });
 }
 
-const server = http.createServer((req, res) => {
+function handleRequest(req, res) {
   const url = new URL(req.url, `http://${req.headers.host}`);
   if (url.pathname === '/api/events' && req.method === 'GET') {
     const playerId = url.searchParams.get('playerId');
@@ -295,7 +295,23 @@ const server = http.createServer((req, res) => {
   }
   if (req.method === 'GET') { serveStatic(req, res); return; }
   res.writeHead(405).end('Method not allowed');
-});
+}
+
+const server = http.createServer(handleRequest);
+
+// Lightweight status for the main menu (no secrets: never exposes player ids).
+function summary(viewerId) {
+  const players = room.players || [];
+  const admin = players.find((p) => p.id === room.hostId);
+  return {
+    phase: room.phase,
+    players: players.length,
+    connected: players.filter((p) => p.connected).length,
+    admin: admin ? admin.name : null,
+    joined: !!viewerId && players.some((p) => p.id === viewerId),
+    isAdmin: !!viewerId && room.hostId === viewerId,
+  };
+}
 
 function lanAddresses() {
   const addrs = [];
@@ -319,6 +335,8 @@ if (require.main === module) {
 
 // Exposed for tests (no HTTP needed).
 module.exports = {
+  handleRequest,
+  summary,
   handleAction,
   getRoom: () => room,
   resetRoom: () => { room = freshRoom(); clients.clear(); },

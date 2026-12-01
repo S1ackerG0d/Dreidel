@@ -1,5 +1,7 @@
 # 🚢 Battleship — LAN Party Edition
 
+> **One server for everything:** from the repo root run `npm start` (or `node server.js`), open the printed address, and pick this game from the menu — it lives at `/battleship/`. The first person to join becomes the game's **admin** (the old “host”). The standalone command below still works if you only want this one game on its own port.
+
 A two-player [Battleship](https://en.wikipedia.org/wiki/Battleship_(game)) duel
 you host on your own PC. Both admirals join from their phone or laptop browser
 on the same network — no app installs, no internet required, **zero
