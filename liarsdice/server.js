@@ -241,11 +241,14 @@ function removePlayer(idx) {
   }
 }
 
-// Who may press "Next round": the winner of the challenge, who opens it. If
-// they left, nextStarterId has already moved on to the next player with dice.
+// Who may press "Next round": the player(s) who lost a die this round (after a
+// successful Spot On that's everyone but the caller) — even though the winner
+// opens it. If they've all left, the next opener rolls on instead so the game
+// never gets stuck.
 function nextRollers() {
   if (game.phase !== 'reveal' || !game.result) return [];
-  return game.nextStarterId ? [game.nextStarterId] : [];
+  const losers = game.result.losers.filter((id) => findPlayer(id));
+  return losers.length ? losers : [game.nextStarterId];
 }
 
 // ---------------------------------------------------------------------------
@@ -367,7 +370,7 @@ function handleAction(body) {
     case 'nextRound': {
       if (game.phase !== 'reveal') return bad('The round isn’t over.');
       if (!nextRollers().includes(body.playerId)) {
-        return bad('Only the winner of the challenge starts the next round.', 403);
+        return bad('Only the player who lost a die rolls on to the next round.', 403);
       }
       startRound(game.nextStarterId);
       broadcast();

@@ -27,11 +27,13 @@ node liarsdice/server.js        # from the repo root, port 3700
    - **Call Liar!** — challenge the last bid. All dice are revealed. If there
      are fewer than bid, the bidder loses a die; otherwise the caller does.
    - **Call Spot on!** *(if enabled)* — see below.
-4. After the reveal, the **winner of the challenge** gets the **Next round**
-   button and opens the next round: the bidder if their bid held, the caller
-   if they caught a liar or called Spot On correctly (the bidder after a wrong
-   Spot On). If the winner leaves, the next player with dice takes over. Run
-   out of dice and you're out; **the last player with dice wins**.
+4. After the reveal, the player who lost a die gets the **Next round** button
+   (after a correct Spot On, any of the players who lost one), but the
+   **winner of the challenge** opens the bidding: the bidder if their bid held,
+   the caller if they caught a liar or called Spot On correctly (the bidder
+   after a wrong Spot On). If the winner leaves, the next player with dice
+   opens instead. Run out of dice and you're out; **the last player with dice
+   wins**.
 
 ## Rule toggles
 

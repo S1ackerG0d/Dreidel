@@ -206,11 +206,12 @@ function renderPlay() {
       (r.losers.length === 1
         ? `<b>${r.losers[0] === playerId ? 'You lose' : escapeHtml(nameOf(r.losers[0])) + ' loses'}</b> a die.`
         : `<b>Everyone else loses a die${lostMe ? ' — including you' : ''}.</b>`);
-    const canNext = (state.nextRollers || []).includes(playerId);
+    const rollers = state.nextRollers || [];
+    const canNext = rollers.includes(playerId);
     $('next-btn').classList.toggle('hidden', !canNext);
-    $('next-hint').textContent = canNext
-      ? 'You won the challenge — you open the next round.'
-      : `${nameOf(state.nextStarterId)} won the challenge and opens the next round. Waiting for them to roll…`;
+    const waitFor = rollers.length === 1 ? nameOf(rollers[0]) : 'one of the players who lost a die';
+    const opens = state.nextStarterId === playerId ? 'You open' : nameOf(state.nextStarterId) + ' opens';
+    $('next-hint').textContent = `${opens} the next round.` + (canNext ? '' : ` Waiting for ${waitFor} to roll…`);
   }
 
   // Your dice
