@@ -60,23 +60,26 @@ function nextActiveAfter(id) {
 // ---------------------------------------------------------------------------
 // Bidding rules
 // ---------------------------------------------------------------------------
-// Smallest quantity you may bid on `face`, given the previous bid.
+// With Wild Ones on, 1s count as every face — until somebody bids on 1s.
+// From that bid to the end of the round, 1s are just an ordinary face.
+const onesWild = () => game.settings.wildOnes && !game.bids.some((b) => b.face === 1);
+
+// Smallest quantity you may bid on `face`, given the previous bid and whether
+// 1s are still wild.
 //  - Normal: raise the quantity, or keep it and raise the face.
-//  - Wild Ones: 1s count as every face, so a bid on 1s is worth double.
-//    Switching to 1s needs at least half the quantity (rounded up); switching
-//    away from 1s needs double the quantity plus one.
-function minQty(prev, face, wildOnes) {
+//  - While 1s are wild, a bid on 1s is worth double, so switching to 1s needs
+//    only half the quantity (rounded up). That bid ends wild 1s for the
+//    round, and normal raises apply from then on.
+function minQty(prev, face, wild) {
   if (!prev) return 1;
-  if (wildOnes && face === 1 && prev.face !== 1) return Math.ceil(prev.qty / 2);
-  if (wildOnes && face !== 1 && prev.face === 1) return prev.qty * 2 + 1;
-  if (wildOnes && face === 1 && prev.face === 1) return prev.qty + 1;
+  if (wild && face === 1) return Math.ceil(prev.qty / 2);
   return face > prev.face ? prev.qty : prev.qty + 1;
 }
 
-// How many dice on the table show `face` (1s count too when wild, unless the
-// bid is on 1s themselves).
+// How many dice on the table show `face` (1s count too while they're wild,
+// unless the bid is on 1s themselves).
 function countFace(face) {
-  const wild = game.settings.wildOnes && face !== 1;
+  const wild = onesWild() && face !== 1;
   let n = 0;
   for (const p of activePlayers()) {
     for (const d of p.dice) if (d === face || (wild && d === 1)) n++;
@@ -117,7 +120,7 @@ function startMatch() {
 }
 
 // Take dice away, end the round, and work out who starts the next one.
-function settle({ kind, caller, bidder, last, actual, correct, losers, text }) {
+function settle({ kind, caller, bidder, last, actual, correct, winner, losers, text }) {
   for (const p of losers) p.diceCount = Math.max(0, p.diceCount - 1);
   game.result = {
     kind,
@@ -127,6 +130,8 @@ function settle({ kind, caller, bidder, last, actual, correct, losers, text }) {
     face: last.face,
     actual,
     correct,
+    onesWild: onesWild(),
+    winnerId: winner.id,
     losers: losers.map((p) => p.id),
     text,
   };
@@ -141,10 +146,9 @@ function settle({ kind, caller, bidder, last, actual, correct, losers, text }) {
     if (left[0]) addLog(`🏆 ${left[0].name} wins!`);
     return;
   }
-  // The player who lost a die opens the next round (the caller after a
-  // successful Spot On); if they're out, the next player with dice does.
-  const opener = losers.length === 1 ? losers[0] : caller;
-  game.nextStarterId = opener.diceCount > 0 ? opener.id : nextActiveAfter(opener.id);
+  // The winner of the challenge opens the next round; winners never lose a
+  // die, but fall back to the next player with dice just in case.
+  game.nextStarterId = winner.diceCount > 0 ? winner.id : nextActiveAfter(winner.id);
   game.phase = 'reveal';
 }
 
@@ -154,6 +158,7 @@ function callLiar(caller) {
   const actual = countFace(last.face);
   const bidHolds = actual >= last.qty;
   const loser = bidHolds ? caller : bidder;
+  const winner = bidHolds ? bidder : caller;
   settle({
     kind: 'liar',
     caller,
@@ -161,6 +166,7 @@ function callLiar(caller) {
     last,
     actual,
     correct: !bidHolds,
+    winner,
     losers: [loser],
     text: `${caller.name} called Liar on ${bidder.name}'s ${bidText(last.qty, last.face)} — there were ${actual}. ` +
       `${loser.name} loses a die.`,
@@ -180,6 +186,7 @@ function callSpotOn(caller) {
     last,
     actual,
     correct: exact,
+    winner: exact ? caller : bidder,
     losers,
     text: `${caller.name} called Spot On for ${bidder.name}'s ${bidText(last.qty, last.face)} — there were ${actual}. ` +
       (exact ? 'Spot on! Everyone else loses a die.' : `Wrong — ${caller.name} loses a die.`),
@@ -235,8 +242,9 @@ function removePlayer(idx) {
 }
 
 // Who may press "Next round": the player(s) who lost a die this round (after a
-// successful Spot On that's everyone but the caller). If they've all left the
-// game, the next opener can roll on instead so the game never gets stuck.
+// successful Spot On that's everyone but the caller) — even though the winner
+// opens it. If they've all left, the next opener rolls on instead so the game
+// never gets stuck.
 function nextRollers() {
   if (game.phase !== 'reveal' || !game.result) return [];
   const losers = game.result.losers.filter((id) => findPlayer(id));
@@ -256,6 +264,7 @@ function stateFor(viewerId) {
     round: game.round,
     turnId: game.turnId,
     bids: game.bids,
+    onesWild: onesWild(),
     result: game.result,
     nextStarterId: game.nextStarterId,
     nextRollers: nextRollers(),
@@ -332,10 +341,12 @@ function handleAction(body) {
       if (!Number.isInteger(qty) || qty < 1) return bad('Bid at least one die.');
       if (qty > totalDice()) return bad(`There are only ${totalDice()} dice on the table.`);
       const prev = game.bids[game.bids.length - 1];
-      const min = minQty(prev, face, game.settings.wildOnes);
+      const wasWild = onesWild();
+      const min = minQty(prev, face, wasWild);
       if (qty < min) return bad(`To bid on ${face}s you need at least ${min}.`);
       game.bids.push({ playerId: me.id, qty, face });
       addLog(`${me.name} bids ${bidText(qty, face)}.`);
+      if (wasWild && face === 1) addLog('1s have been bid — they’re no longer wild this round.');
       game.turnId = nextActiveAfter(me.id);
       broadcast();
       return ok();
@@ -359,7 +370,7 @@ function handleAction(body) {
     case 'nextRound': {
       if (game.phase !== 'reveal') return bad('The round isn’t over.');
       if (!nextRollers().includes(body.playerId)) {
-        return bad('Only the player who lost a die starts the next round.', 403);
+        return bad('Only the player who lost a die rolls on to the next round.', 403);
       }
       startRound(game.nextStarterId);
       broadcast();
