@@ -27,25 +27,24 @@ node liarsdice/server.js        # from the repo root, port 3700
    - **Call Liar!** — challenge the last bid. All dice are revealed. If there
      are fewer than bid, the bidder loses a die; otherwise the caller does.
    - **Call Spot on!** *(if enabled)* — see below.
-4. After the reveal, only the player who lost a die gets the **Next round**
-   button (after a correct Spot On, any of the players who lost one). Whoever
-   lost a die opens the next round; if they're out of dice, the next player
-   does. Run out of dice and you're out; **the last player with dice
-   wins**.
+4. After the reveal, the **winner of the challenge** gets the **Next round**
+   button and opens the next round: the bidder if their bid held, the caller
+   if they caught a liar or called Spot On correctly (the bidder after a wrong
+   Spot On). If the winner leaves, the next player with dice takes over. Run
+   out of dice and you're out; **the last player with dice wins**.
 
 ## Rule toggles
 
 ### Wild Ones
 
-1s count as every face. "Five 4s" is satisfied by any mix of 4s and 1s.
+1s count as every face. "Five 4s" is satisfied by any mix of 4s and 1s —
+**until someone bids on 1s**.
 
-Bids on 1s themselves count only real 1s, so they're worth roughly double:
-
-- Switching **to** 1s needs at least **half** the quantity, rounded up
-  (after "five 4s" you may bid "three 1s").
-- Switching **away from** 1s needs **double plus one**
-  (after "three 1s" you need at least "seven" of another face).
-- 1s after 1s just needs a higher quantity.
+- Bids on 1s count only real 1s, so switching **to** 1s needs only **half**
+  the quantity, rounded up (after "five 4s" you may bid "three 1s").
+- Once anyone has bid on 1s, **1s stop being wild for the rest of the
+  round**: every face counts only itself and normal raises apply (after
+  "three 1s", "three 2s" is a valid bid). They're wild again next round.
 
 With Wild Ones off, 1 is simply the lowest face.
 

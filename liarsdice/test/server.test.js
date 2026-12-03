@@ -39,8 +39,8 @@ check(minQty({ qty: 3, face: 4 }, 2, false) === 4, 'lower face needs a higher qu
 check(minQty({ qty: 3, face: 4 }, 1, false) === 4, 'without Wild Ones, 1s are just the lowest face');
 check(minQty({ qty: 5, face: 4 }, 1, true) === 3, 'Wild Ones: switching to 1s halves (rounded up)');
 check(minQty({ qty: 6, face: 4 }, 1, true) === 3, 'Wild Ones: 6 × 4s → 3 × 1s');
-check(minQty({ qty: 3, face: 1 }, 2, true) === 7, 'Wild Ones: leaving 1s needs double plus one');
-check(minQty({ qty: 3, face: 1 }, 1, true) === 4, 'Wild Ones: 1s → 1s needs a higher quantity');
+check(minQty({ qty: 3, face: 1 }, 2, false) === 3, 'once 1s are bid (no longer wild), normal raises apply');
+check(minQty({ qty: 3, face: 1 }, 1, false) === 4, 'once 1s are bid, 1s → 1s needs a higher quantity');
 
 // ---- lobby -----------------------------------------------------------------------
 let [a, b, c] = setup(['Ann', 'Bob', 'Cat'], { startDice: 3, wildOnes: false, spotOn: false });
@@ -73,12 +73,12 @@ check(act('liar', c).status === 200, 'Cat calls Liar');
 let r = game().result;
 check(r.actual === 3 && !r.correct && r.losers[0] === c, 'bid of 3 × 2s holds (3 twos) — caller loses');
 check(P(c).diceCount === 2, 'Cat drops to 2 dice');
-check(game().phase === 'reveal' && game().nextStarterId === c, 'the loser opens the next round');
+check(game().phase === 'reveal' && game().nextStarterId === b, 'the winner (Bob, whose bid held) opens the next round');
 check(stateFor(a).players.every((p) => Array.isArray(p.dice)), 'everyone’s dice are revealed after a call');
-check(act('nextRound', b).status === 403, 'a player who didn’t lose a die can’t roll on');
-check(act('nextRound', a).status === 403, 'not even the admin can roll on for the loser');
-check(stateFor(a).nextRollers.length === 1 && stateFor(a).nextRollers[0] === c, 'state names the loser as the one to roll on');
-check(act('nextRound', c).status === 200 && game().phase === 'bidding' && game().turnId === c, 'Cat opens round 2');
+check(act('nextRound', c).status === 403, 'the loser can’t roll on');
+check(act('nextRound', a).status === 403, 'not even the admin can roll on for the winner');
+check(stateFor(a).nextRollers.length === 1 && stateFor(a).nextRollers[0] === b, 'state names the winner as the one to roll on');
+check(act('nextRound', b).status === 200 && game().phase === 'bidding' && game().turnId === b, 'Bob opens round 2');
 check(P(c).dice.length === 2, 'Cat rolls one fewer die');
 
 // ---- liar: bid is a lie ------------------------------------------------------------------
@@ -87,6 +87,7 @@ act('bid', c, { qty: 3, face: 4 });
 act('liar', a);
 r = game().result;
 check(r.actual === 2 && r.correct && r.losers[0] === c, 'Liar caught: only 2 fours — bidder loses');
+check(r.winnerId === a && game().nextStarterId === a, 'the successful caller opens the next round');
 
 // ---- wild ones --------------------------------------------------------------------------------
 [a, b, c] = setup(['Ann', 'Bob', 'Cat'], { startDice: 3, wildOnes: true, spotOn: true });
@@ -95,12 +96,23 @@ rig(a, { [a]: [1, 1, 5], [b]: [1, 5, 6], [c]: [2, 5, 5] });
 act('bid', a, { qty: 5, face: 5 });
 check(act('bid', b, { qty: 2, face: 1 }).status === 400, 'Wild Ones: 5 × 5s → 2 × 1s is too low');
 check(act('bid', b, { qty: 3, face: 1 }).status === 200, 'Wild Ones: 5 × 5s → 3 × 1s is fine');
-check(act('bid', c, { qty: 6, face: 5 }).status === 400, 'Wild Ones: 3 × 1s → 6 × 5s is too low');
-check(act('bid', c, { qty: 7, face: 5 }).status === 200, 'Wild Ones: 3 × 1s → 7 × 5s is fine');
+check(stateFor(a).onesWild === false, 'once 1s are bid they stop being wild for the round');
+check(act('bid', c, { qty: 3, face: 1 }).status === 400, 'after 1s are bid, 1s → 1s still needs more');
+check(act('bid', c, { qty: 3, face: 5 }).status === 200, 'after 1s are bid, 3 × 1s → 3 × 5s is a normal raise');
 act('liar', a);
 r = game().result;
-// fives: 1+1+2 = 4 real, 1s: 3 → 7
-check(r.actual === 7 && !r.correct && r.losers[0] === a, 'Wild Ones: 1s count toward 5s (7 total)');
+// fives: 1+1+2 = 4 real; 1s no longer wild → 4
+check(r.actual === 4 && !r.correct && r.losers[0] === a, 'after a 1s bid, 1s don’t count toward 5s (4 total)');
+check(r.winnerId === c && game().nextStarterId === c, 'the bidder whose bid held opens next');
+
+rig(a, { [a]: [1, 1, 5], [b]: [1, 5, 6], [c]: [2, 5, 5] });
+check(stateFor(a).onesWild === true, '1s are wild again in a new round');
+act('bid', a, { qty: 5, face: 5 });
+act('bid', b, { qty: 7, face: 5 });
+act('liar', c);
+r = game().result;
+// fives: 4 real + 3 ones = 7
+check(r.actual === 7 && !r.correct && r.losers[0] === c, 'Wild Ones: with no 1s bid, 1s count toward 5s (7 total)');
 
 rig(a, { [a]: [1, 1], [b]: [1, 5, 6], [c]: [2, 5, 5] });
 act('bid', a, { qty: 4, face: 1 });
@@ -118,26 +130,29 @@ r = game().result;
 check(r.kind === 'spot' && r.correct && r.actual === 3, 'exactly 3 twos — Spot On is right');
 check(P(a).diceCount === 2 && P(c).diceCount === 2 && P(b).diceCount === 3, 'everyone else loses a die');
 check(game().nextStarterId === b, 'the Spot On caller opens next');
-check(act('nextRound', b).status === 403, 'after a correct Spot On the caller didn’t lose, so can’t roll on');
+check(act('nextRound', a).status === 403, 'only the Spot On caller rolls on');
 
-act('nextRound', a);
+act('nextRound', b);
 rig(b, { [a]: [2, 2], [b]: [2, 3, 6], [c]: [4, 4] });
 act('bid', b, { qty: 2, face: 4 });
 act('spotOn', c);
 r = game().result;
 check(r.actual === 2 && r.correct, 'Spot On counts exact matches');
-act('nextRound', a);
+check(game().nextStarterId === c, 'a correct Spot On caller opens next');
+act('nextRound', c);
 rig(c, { [a]: [2], [b]: [2, 3], [c]: [4, 4] });
 act('bid', c, { qty: 3, face: 4 });
 act('spotOn', a);
 r = game().result;
 check(!r.correct && r.losers.length === 1 && r.losers[0] === a, 'wrong Spot On costs the caller a die');
 check(P(a).diceCount === 0, 'Ann is out of dice');
-check(game().nextStarterId === b, 'an eliminated opener passes the start to the next player');
-check(act('nextRound', b).status === 403, 'the next opener can’t roll on — the loser does');
-check(act('nextRound', a).status === 200, 'an eliminated loser still presses Next round');
-check(game().turnId === b && P(a).dice.length === 0, 'Ann is skipped');
-act('bid', b, { qty: 1, face: 2 });
+check(game().nextStarterId === c, 'after a wrong Spot On the bidder opens next');
+check(act('nextRound', a).status === 403, 'the eliminated loser can’t roll on');
+check(act('nextRound', c).status === 200, 'the bidder rolls on');
+check(game().turnId === c && P(a).dice.length === 0, 'Ann has no dice');
+act('bid', c, { qty: 1, face: 2 });
+check(game().turnId === b, 'turns pass to the next player with dice');
+act('bid', b, { qty: 1, face: 3 });
 check(game().turnId === c, 'turns skip eliminated players');
 
 // ---- winning -------------------------------------------------------------------------------
@@ -147,15 +162,16 @@ act('liar', b);
 check(game().phase === 'gameover' && game().winnerId === b, 'last player with dice wins');
 check(act('toLobby', a).status === 200 && game().phase === 'lobby', 'admin returns to the lobby');
 
-// ---- loser leaves before rolling on ----------------------------------------------------------
+// ---- winner leaves before rolling on ----------------------------------------------------------
 [a, b, c] = setup(['Ann', 'Bob', 'Cat'], { startDice: 2 });
 act('start', a);
 rig(a, { [a]: [2, 3], [b]: [4, 5], [c]: [6, 6] });
 act('bid', a, { qty: 3, face: 6 });
 act('liar', b);
-check(game().result.losers[0] === a, 'Ann lost the challenge');
-act('leave', a);
-check(act('nextRound', b).status === 200, 'if the loser leaves, the next opener can roll on');
+check(game().result.winnerId === b, 'Bob won the challenge');
+act('leave', b);
+check(game().nextStarterId === c, 'if the winner leaves, the next player with dice opens');
+check(act('nextRound', c).status === 200 && game().turnId === c, 'and can roll on');
 
 // ---- leaving mid-round -------------------------------------------------------------------------
 [a, b, c] = setup(['Ann', 'Bob', 'Cat'], { startDice: 2 });

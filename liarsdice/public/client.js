@@ -58,14 +58,16 @@ async function doJoin() {
 // ---------------------------------------------------------------------------
 // Rules (mirrors the server)
 // ---------------------------------------------------------------------------
-function minQty(prev, face, wildOnes) {
+// `wild`: 1s are still wild this round (Wild Ones on and nobody has bid 1s).
+function minQty(prev, face, wild) {
   if (!prev) return 1;
-  if (wildOnes && face === 1 && prev.face !== 1) return Math.ceil(prev.qty / 2);
-  if (wildOnes && face !== 1 && prev.face === 1) return prev.qty * 2 + 1;
-  if (wildOnes && face === 1 && prev.face === 1) return prev.qty + 1;
+  if (wild && face === 1) return Math.ceil(prev.qty / 2);
   return face > prev.face ? prev.qty : prev.qty + 1;
 }
-const counts = (d, face) => d === face || (state.settings.wildOnes && face !== 1 && d === 1);
+// Whether 1s were wild for the round being shown (the result keeps its own
+// snapshot so the reveal highlights match how the call was counted).
+const onesWild = () => (state.result ? state.result.onesWild : state.onesWild);
+const counts = (d, face) => d === face || (onesWild() && face !== 1 && d === 1);
 const lastBid = () => state.bids[state.bids.length - 1] || null;
 
 // ---------------------------------------------------------------------------
@@ -83,7 +85,7 @@ function die(face, cls = '') {
   const on = PIPS[face];
   let pips = '';
   for (let i = 0; i < 9; i++) pips += `<i class="${on.includes(i) ? 'pip' : ''}"></i>`;
-  const wild = face === 1 && state && state.settings.wildOnes ? ' wild' : '';
+  const wild = face === 1 && state && onesWild() ? ' wild' : '';
   return `<span class="die${wild} ${cls}" title="${face}">${pips}</span>`;
 }
 
@@ -160,6 +162,7 @@ function ruleChips() {
   return [
     `<span class="chip">${s.startDice} dice each</span>`,
     `<span class="chip ${s.wildOnes ? 'on' : 'off'}">Wild Ones ${s.wildOnes ? 'on' : 'off'}</span>`,
+    s.wildOnes && !onesWild() ? '<span class="chip off">1s bid — not wild this round</span>' : '',
     `<span class="chip ${s.spotOn ? 'on' : 'off'}">Spot On ${s.spotOn ? 'on' : 'off'}</span>`,
   ].join('');
 }
@@ -203,12 +206,11 @@ function renderPlay() {
       (r.losers.length === 1
         ? `<b>${r.losers[0] === playerId ? 'You lose' : escapeHtml(nameOf(r.losers[0])) + ' loses'}</b> a die.`
         : `<b>Everyone else loses a die${lostMe ? ' — including you' : ''}.</b>`);
-    const rollers = state.nextRollers || [];
-    const canNext = rollers.includes(playerId);
+    const canNext = (state.nextRollers || []).includes(playerId);
     $('next-btn').classList.toggle('hidden', !canNext);
-    const waitFor = rollers.length === 1 ? nameOf(rollers[0]) : 'one of the players who lost a die';
-    $('next-hint').textContent = `${state.nextStarterId === playerId ? 'You open' : nameOf(state.nextStarterId) + ' opens'} the next round.` +
-      (canNext ? '' : ` Waiting for ${waitFor} to roll…`);
+    $('next-hint').textContent = canNext
+      ? 'You won the challenge — you open the next round.'
+      : `${nameOf(state.nextStarterId)} won the challenge and opens the next round. Waiting for them to roll…`;
   }
 
   // Your dice
@@ -253,7 +255,7 @@ function renderPlay() {
 }
 
 function renderPicker(me, last) {
-  const wild = state.settings.wildOnes;
+  const wild = state.onesWild;
   const key = state.round + ':' + state.bids.length;
   if (key !== selKey) {
     selKey = key;
@@ -292,8 +294,9 @@ function renderPicker(me, last) {
   let hint;
   if (min > total) hint = `You can’t bid on ${sel.face}s any higher — pick another face${last ? ' or call it' : ''}.`;
   else if (!valid) hint = `To bid on ${sel.face}s you need at least ${min}.`;
-  else if (wild && sel.face === 1) hint = 'Bidding on 1s: only real 1s count.';
+  else if (wild && sel.face === 1) hint = 'Bidding on 1s: only real 1s count, and 1s stop being wild for the rest of the round.';
   else if (wild) hint = `1s are wild — they count as ${sel.face}s too.`;
+  else if (state.settings.wildOnes) hint = '1s have been bid, so they’re not wild this round.';
   else hint = '';
   $('bid-hint').textContent = hint;
 }
@@ -338,7 +341,7 @@ $('face-picker').addEventListener('click', (e) => {
   const btn = e.target.closest('.face-btn');
   if (!btn || btn.disabled) return;
   sel.face = Number(btn.dataset.face);
-  sel.qty = Math.max(sel.qty, minQty(lastBid(), sel.face, state.settings.wildOnes));
+  sel.qty = Math.max(sel.qty, minQty(lastBid(), sel.face, state.onesWild));
   render();
 });
 
