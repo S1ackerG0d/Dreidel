@@ -505,8 +505,10 @@ function produce(sum) {
   else addLog('No resources produced.');
 }
 
-function beginRobberSequence(reason) {
-  game.robberReason = reason;
+// A rolled 7: anyone holding more than 7 cards discards half, then the robber
+// moves. (A Knight or a token robber skips the discard and moves it directly.)
+function beginRobberSequence() {
+  game.robberReason = 'dice';
   const needers = game.players.filter((p) => handTotal(p) > 7);
   if (needers.length) {
     game.pendingDiscards = {};
@@ -541,7 +543,7 @@ function rollDice(playerId) {
   for (const s of sums) if (s !== 7) produce(s);
   if (sums.includes(7)) {
     game.resumePhase = 'main';
-    beginRobberSequence('dice');
+    beginRobberSequence();
   } else {
     game.turnPhase = 'main';
   }
@@ -777,7 +779,9 @@ function playDev(playerId, body) {
       game.resumePhase = game.turnPhase;
       removeCard(p, card);
       game.playedDevThisTurn = true;
-      beginRobberSequence('knight');
+      // A Knight only moves the robber; the discard rule applies to a rolled 7.
+      game.robberReason = 'knight';
+      game.turnPhase = 'moveRobber';
       maybeWin(p);
       return {};
     }
