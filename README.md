@@ -130,7 +130,7 @@ sudo firewall-cmd --add-port=4000/tcp   # Fedora/RHEL (firewalld)
 ### Adding a game
 
 Put it in its own folder with a `server.js` that exports `handleRequest(req,
-res)`, `summary(viewerId)` and `terminate()` (copy any existing game; `summary`
+res)`, `summary(viewerId)` and `terminate()` (copy any existing game, including the `NAME_RULES` its join check uses; `summary`
 reports `myTurn` when the game is waiting on that player, which drives the
 turn pings), give
 its client relative URLs, load `/hub.js` before its own scripts, and add an entry to the `GAMES` list in the root `server.js`.
