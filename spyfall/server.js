@@ -6,6 +6,7 @@ const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
 const { checkName } = require('../names');
+const { createUndo, inPlace } = require('../undo');
 
 const LOCATIONS = require('./locations');
 
@@ -503,7 +504,7 @@ function handleRequest(req, res) {
         res.end(JSON.stringify({ error: 'Invalid JSON.' }));
         return;
       }
-      const { status, json } = handleAction(parsed);
+      const { status, json } = undo.handle(parsed, handleAction);
       res.writeHead(status, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(json));
     });
@@ -542,9 +543,27 @@ if (require.main === module) {
   });
 }
 
+// Undo by unanimous consent (see ../undo.js): every move is an undo point.
+const undo = createUndo({
+  ...inPlace(game),
+  players: () => game.players,
+  clients,
+  broadcast,
+  log: addLog,
+  // A restored round needs its timer back, with at least 30 s left on the clock.
+  afterRestore: () => {
+    clearRoundTimer();
+    if (game.phase !== 'playing') return;
+    game.roundEndsAt = Math.max(game.roundEndsAt || 0, Date.now() + 30000);
+    roundTimer = setTimeout(endByTimeout, game.roundEndsAt - Date.now());
+  },
+  labels: { spyGuess: 'spy’s guess' },
+});
+
 // Admin "terminate": wipe the room back to empty (everyone loses their seat;
 // the next person to join becomes admin) and tell every open page it ended.
 function terminate() {
+  undo.clear();
   if (roundTimer) { clearTimeout(roundTimer); roundTimer = null; }
   for (const k of Object.keys(game)) delete game[k];
   Object.assign(game, structuredClone(INITIAL_GAME));
@@ -576,4 +595,4 @@ function summary(viewerId) {
   };
 }
 
-module.exports = { handleRequest, summary, terminate };
+module.exports = { handleRequest, summary, terminate, undo };

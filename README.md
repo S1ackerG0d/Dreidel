@@ -41,6 +41,29 @@ shows, for every game, whether it's empty, in the lobby or in progress, how
 many players are in it, who the admin is, and whether *you* are in it / its
 admin.
 
+### Undo
+
+Every game has an **↶ Undo** button at the top-left of the game page (next to
+the 🔔). Tap it to ask the table to take back the **last move** — whoever made
+it — and the button tells you which move that is (e.g. `spin (Ann)`).
+
+- **Everyone else has to agree.** Every other player in the game gets a prompt
+  (and a turn ping) to **Allow** or **Decline**. The undo happens only once all
+  of them allow it; a single decline rejects it, and you can withdraw your
+  request while it's open. If you're the only player, it just happens.
+- **The game pauses while a vote is open** — moves are refused until it's
+  settled, so nobody can play on top of a move that's about to be taken back.
+- An approved undo puts the game back exactly as it was before that move
+  (anything random — a spin, a roll, a draw — will be re-rolled when the move is
+  made again) and notes it in the game log. Ask again to go further back, up to
+  30 moves.
+- History is cleared whenever someone **joins or leaves**, and when the admin
+  ends the game, so an undo never brings back or removes a seat.
+- Purely cosmetic actions (turning the Carcassonne tile in your hand, sorting
+  your cards, rearranging your own Bananagrams tiles) aren't undo points.
+- Secret moves stay secret: a Mafia night action is shown only as "a night
+  action", never with who made it.
+
 ### Player names
 
 Names are checked when you join a game:
@@ -120,9 +143,14 @@ sudo firewall-cmd --add-port=4000/tcp   # Fedora/RHEL (firewalld)
   that game's module. `POST /api/terminate` lets a game's admin end it.
 - `menu/hub.js` — loaded by every game page (and the menu); adds the admin's
   End game button, sends players back to the menu when their game is ended,
-  and pings players when it's their turn in any game.
+  pings players when it's their turn in any game, and draws the Undo button
+  and vote prompt.
+- `undo.js` — undo by unanimous consent, shared by every game: snapshots the
+  game before each action and restores one when every other player approves.
+  `POST /api/undo` (request / approve / decline / cancel) drives it, and each
+  game's undo status rides along in `/api/games`.
 - `<game>/server.js` — each game's logic. It exports `handleRequest`,
-  `summary` and `terminate`; run directly (`node rps/server.js`) it still works standalone on
+  `summary`, `terminate` and `undo`; run directly (`node rps/server.js`) it still works standalone on
   its own port.
 - `<game>/public/` — each game's browser client. It uses relative URLs, so it
   works both under `/<game>/` and standalone.
@@ -132,5 +160,6 @@ sudo firewall-cmd --add-port=4000/tcp   # Fedora/RHEL (firewalld)
 Put it in its own folder with a `server.js` that exports `handleRequest(req,
 res)`, `summary(viewerId)` and `terminate()` (copy any existing game, including the `NAME_RULES` its join check uses; `summary`
 reports `myTurn` when the game is waiting on that player, which drives the
-turn pings), give
+turn pings), create its `undo` with `createUndo` from `undo.js`, route its
+actions through `undo.handle(parsed, handleAction)` and export it, give
 its client relative URLs, load `/hub.js` before its own scripts, and add an entry to the `GAMES` list in the root `server.js`.

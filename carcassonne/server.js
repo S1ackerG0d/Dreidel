@@ -10,6 +10,7 @@ const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
 const { checkName } = require('../names');
+const { createUndo } = require('../undo');
 
 // engine.js resolves TILE_TYPES/START_TILE through the global scope at call
 // time (in the browser they come from the tiles.js <script>), so mirror the
@@ -297,7 +298,7 @@ function handleRequest(req, res) {
         return;
       }
       let out;
-      try { out = handleAction(parsed); }
+      try { out = undo.handle(parsed, handleAction); }
       catch (e) { console.error(e); out = err(500, 'Server error.'); }
       res.writeHead(out.status, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(out.json));
@@ -310,9 +311,27 @@ function handleRequest(req, res) {
 
 const server = http.createServer(handleRequest);
 
+// Undo by unanimous consent (see ../undo.js): every move is an undo point.
+// The engine Game is a class instance holding its random source, so snapshots
+// copy its data only and restores rebuild it on the Game prototype.
+const undo = createUndo({
+  snapshot: () => structuredClone({ ...room, game: room.game ? { ...room.game, rng: undefined } : null }),
+  restore: (snap) => {
+    if (snap.game) snap.game = Object.assign(Object.create(Game.prototype), snap.game, { rng: Math.random });
+    room = snap;
+  },
+  players: () => room.players,
+  clients,
+  broadcast,
+  log: (message) => { if (room.game) room.game.addLog(message); },
+  ignore: ['rotate', 'forceDrawn'], // turning the tile in hand isn't a move
+  labels: { place: 'tile placement', meeple: 'meeple placement', skip: 'turn ended without a meeple', undo: 'tile take-back' },
+});
+
 // Admin "terminate": wipe the room back to empty (everyone loses their seat;
 // the next person to join becomes admin) and tell every open page it ended.
 function terminate() {
+  undo.clear();
   room = freshRoom();
   for (const res of clients.values()) {
     try { res.write('event: terminated\ndata: {}\n\n'); res.end(); } catch {}
@@ -367,5 +386,6 @@ module.exports = {
   terminate,
   handleAction,
   getRoom: () => room,
-  resetRoom: () => { room = freshRoom(); clients.clear(); },
+  resetRoom: () => { room = freshRoom(); clients.clear(); undo.clear(); },
+  undo,
 };

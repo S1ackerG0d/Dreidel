@@ -47,8 +47,16 @@ function sendJson(res, status, obj) {
 function listGames(url) {
   return GAMES.map((g) => {
     const viewerId = url.searchParams.get(g.id) || null;
+    const mod = handlers.get(g.id);
     let status = null;
-    try { status = handlers.get(g.id).summary(viewerId); } catch (e) { console.error(e); }
+    try {
+      status = mod.summary(viewerId);
+      if (mod.undo) {
+        status.undo = mod.undo.status(viewerId);
+        // An open undo vote waits on everyone who hasn't answered: ping them.
+        if (mod.undo.awaitingVote(viewerId)) status.myTurn = true;
+      }
+    } catch (e) { console.error(e); }
     return { ...g, status };
   });
 }
@@ -90,6 +98,23 @@ const server = http.createServer((req, res) => {
       mod.terminate();
       console.log(`  ⏹  ${parsed.game} was ended by its admin.`);
       sendJson(res, 200, { ok: true });
+    });
+    return;
+  }
+
+  // POST /api/undo {game, playerId, action} → ask for, vote on or withdraw an
+  // undo of the last move (action: request | approve | decline | cancel).
+  // It goes through only when every other player in the game approves.
+  if (pathname === '/api/undo' && req.method === 'POST') {
+    let body = '';
+    req.on('data', (chunk) => { body += chunk; if (body.length > 1e4) req.destroy(); });
+    req.on('end', () => {
+      let parsed;
+      try { parsed = JSON.parse(body || '{}'); } catch { sendJson(res, 400, { error: 'Invalid JSON.' }); return; }
+      const mod = handlers.get(parsed.game);
+      if (!mod || !mod.undo) { sendJson(res, 404, { error: 'Unknown game.' }); return; }
+      const out = mod.undo.act(parsed.playerId ? String(parsed.playerId) : null, String(parsed.action || ''));
+      sendJson(res, out.status, out.json);
     });
     return;
   }

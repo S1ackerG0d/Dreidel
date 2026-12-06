@@ -6,6 +6,7 @@ const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
 const { checkName } = require('../names');
+const { createUndo, inPlace } = require('../undo');
 
 // Player names: no duplicates, and nothing that could be mistaken for part of
 // the game (see ../names.js — case, spacing and punctuation are ignored).
@@ -475,7 +476,7 @@ function handleRequest(req, res) {
         res.end(JSON.stringify({ error: 'Invalid JSON.' }));
         return;
       }
-      const { status, json } = handleAction(parsed);
+      const { status, json } = undo.handle(parsed, handleAction);
       res.writeHead(status, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(json));
     });
@@ -514,9 +515,23 @@ if (require.main === module) {
   });
 }
 
+// Undo by unanimous consent (see ../undo.js): every move is an undo point.
+const undo = createUndo({
+  ...inPlace(game),
+  players: () => game.players,
+  clients,
+  broadcast,
+  log: addLog,
+  // Rearranging your own tiles isn't an undo point (you can just move them back),
+  // and stays allowed during an undo vote.
+  ignore: ['place', 'move', 'recall'],
+  labels: { confirmWin: 'win check', rotten: 'rotten banana call' },
+});
+
 // Admin "terminate": wipe the room back to empty (everyone loses their seat;
 // the next person to join becomes admin) and tell every open page it ended.
 function terminate() {
+  undo.clear();
   for (const k of Object.keys(game)) delete game[k];
   Object.assign(game, structuredClone(INITIAL_GAME));
   for (const res of clients.values()) {
@@ -546,4 +561,4 @@ function summary(viewerId) {
   };
 }
 
-module.exports = { handleRequest, summary, terminate };
+module.exports = { handleRequest, summary, terminate, undo };

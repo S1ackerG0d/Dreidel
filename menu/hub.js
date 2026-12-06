@@ -6,6 +6,9 @@
 // a chime, a buzz on phones, a 🔔 in the tab title, a system notification if
 // you allowed them, and — on a game page — a banner linking to other games
 // that are waiting on you. The 🔔 button next to "← All games" mutes it.
+// On a game page it also (4) runs undo by unanimous consent: an "↶ Undo"
+// button asks everyone else to take back the last move, and a prompt lets
+// them approve or decline (see ../undo.js).
 (function () {
   const script = document.currentScript;
   const onMenu = !!(script && script.hasAttribute('data-menu'));
@@ -200,6 +203,109 @@
     btn.disabled = false;
   });
 
+  // ---------------------------------------------------------------------------
+  // Undo by unanimous consent
+  // ---------------------------------------------------------------------------
+  let undoState = null;
+
+  async function sendUndo(action) {
+    try {
+      const res = await fetch('/api/undo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ game: gameId, playerId: myId(), action }),
+      });
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}));
+        alert(j.error || 'Could not reach the server.');
+      }
+    } catch { alert('Could not reach the server.'); }
+    schedulePoll();
+  }
+
+  const undoBtn = document.createElement('button');
+  undoBtn.type = 'button';
+  undoBtn.textContent = '↶ Undo';
+  undoBtn.style.cssText = 'position:fixed;top:8px;z-index:1000;display:none;padding:6px 12px;border:0;border-radius:999px;' +
+    'background:#3b4a6b;color:#fff;font:600 13px/1.2 system-ui,sans-serif;cursor:pointer;';
+  undoBtn.addEventListener('click', () => {
+    const u = undoState;
+    if (!u || !u.next || u.pending) return;
+    const ask = u.soloUndo
+      ? `Undo the last move — ${u.next}?`
+      : `Ask everyone to undo the last move — ${u.next}?\n\nIt only happens if every other player agrees. The game pauses until they answer.`;
+    if (confirm(ask)) sendUndo('request');
+  });
+
+  const undoPanel = document.createElement('div');
+  undoPanel.setAttribute('role', 'alertdialog');
+  undoPanel.style.cssText = 'position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:1001;display:none;' +
+    'width:min(92vw,440px);padding:12px 14px;border-radius:12px;background:#1d1f2b;color:#eef0f7;' +
+    'border:2px solid #f5c542;box-shadow:0 8px 28px rgba(0,0,0,.5);font:14px/1.4 system-ui,sans-serif;text-align:center;';
+
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const panelBtn = (action, text, bg) =>
+    `<button type="button" data-undo="${action}" style="margin:8px 4px 0;padding:6px 14px;border:0;border-radius:999px;` +
+    `background:${bg};color:#fff;font:600 13px/1.2 system-ui,sans-serif;cursor:pointer;">${text}</button>`;
+  undoPanel.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-undo]');
+    if (b) { b.disabled = true; sendUndo(b.dataset.undo); }
+  });
+
+  let panelKey = '';
+  function renderUndoPanel(p) {
+    if (!p) { undoPanel.style.display = 'none'; panelKey = ''; return; }
+    const key = JSON.stringify(p);
+    if (key === panelKey) return; // don't redraw under the player's finger
+    panelKey = key;
+    const who = p.role === 'requester' ? 'You asked' : `<b>${esc(p.requester)}</b> asks`;
+    let html = `<div style="font-weight:700;margin-bottom:4px;">↶ Undo vote — game paused</div>` +
+      `<div>${who} to undo the last move: <b>${esc(p.label)}</b></div>`;
+    const bits = [];
+    if (p.approved.length) bits.push(`✅ ${p.approved.map(esc).join(', ')}`);
+    if (p.waiting.length) bits.push(`⏳ waiting on ${p.waiting.map(esc).join(', ')}`);
+    if (bits.length) html += `<div style="margin-top:4px;color:#9aa0b4;font-size:13px;">${bits.join(' · ')}</div>`;
+    if (p.role === 'voter') {
+      html += panelBtn('approve', '✔ Allow undo', '#2e8b57') + panelBtn('decline', '✖ Decline', '#c0392b');
+    } else if (p.role === 'requester') {
+      html += panelBtn('cancel', 'Withdraw request', '#555b70');
+    } else if (p.role === 'approved') {
+      html += `<div style="margin-top:6px;color:#4cd08a;font-size:13px;">You allowed it — waiting for the others.</div>`;
+    }
+    undoPanel.innerHTML = html;
+    undoPanel.style.display = 'block';
+  }
+
+  // Brief note when a vote ends (approved, declined or withdrawn).
+  const SEEN_KEY = 'lan_undo_seen_' + gameId;
+  let toastTimer = null;
+  const toast = document.createElement('div');
+  toast.style.cssText = 'position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:1001;display:none;' +
+    'max-width:92vw;padding:8px 16px;border-radius:999px;background:#2b2e40;color:#eef0f7;' +
+    'box-shadow:0 4px 14px rgba(0,0,0,.4);font:600 14px/1.3 system-ui,sans-serif;text-align:center;';
+  function showResult(last) {
+    if (!last) return;
+    let seen = null;
+    try { seen = sessionStorage.getItem(SEEN_KEY); } catch {}
+    if (seen === String(last.id)) return;
+    try { sessionStorage.setItem(SEEN_KEY, String(last.id)); } catch {}
+    if (Date.now() - last.at > 15000) return; // old news when the page opened
+    toast.textContent = (last.outcome === 'approved' ? '↶ ' : '✖ ') + last.text;
+    toast.style.borderLeft = '4px solid ' + (last.outcome === 'approved' ? '#4cd08a' : '#f08a4b');
+    toast.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 6000);
+  }
+
+  function undoUpdate(u) {
+    undoState = u;
+    undoBtn.style.display = u && u.next && !u.pending ? 'block' : 'none';
+    if (u && u.next) undoBtn.title = (u.soloUndo ? 'Undo ' : 'Ask everyone to undo ') + 'the last move: ' + u.next;
+    renderUndoPanel(u && u.pending);
+    if (u && u.pending) toast.style.display = 'none';
+    else if (u) showResult(u.last);
+  }
+
   bell.style.cssText = 'position:fixed;top:8px;z-index:1000;padding:4px 8px;border:0;border-radius:999px;' +
     'background:rgba(0,0,0,.55);color:#fff;font:15px/1.2 system-ui,sans-serif;cursor:pointer;';
 
@@ -208,6 +314,8 @@
     const left = link ? link.getBoundingClientRect().right + 8 : 8;
     bell.style.left = left + 'px';
     btn.style.left = (bell.getBoundingClientRect().right + 8) + 'px';
+    const after = btn.style.display === 'none' ? bell : btn;
+    undoBtn.style.left = (after.getBoundingClientRect().right + 8) + 'px';
   }
 
   async function poll() {
@@ -217,6 +325,7 @@
       const g = games.find((x) => x.id === gameId);
       const isAdmin = !!(myId() && g && g.status && g.status.isAdmin);
       btn.style.display = isAdmin ? 'block' : 'none';
+      undoUpdate(myId() && g && g.status ? g.status.undo : null);
       place();
       turnUpdate(games);
     } catch {}
@@ -231,6 +340,9 @@
   document.addEventListener('DOMContentLoaded', () => {
     document.body.appendChild(bell);
     document.body.appendChild(btn);
+    document.body.appendChild(undoBtn);
+    document.body.appendChild(undoPanel);
+    document.body.appendChild(toast);
     place();
     poll();
     setInterval(poll, 2000);
