@@ -583,7 +583,8 @@ function doDiscard(playerId, discard) {
   for (const r of RESOURCES) if (d[r] > p.resources[r]) return { error: 'You do not have those cards.' };
   for (const r of RESOURCES) { p.resources[r] -= d[r]; game.bank[r] += d[r]; }
   delete game.pendingDiscards[playerId];
-  addLog(`${p.name} discarded ${need} cards.`);
+  const parts = RESOURCES.filter((r) => d[r] > 0).map((r) => `${d[r]} ${r}`);
+  addLog(`${p.name} discarded ${need} cards to the robber: ${parts.join(', ')}.`);
   if (Object.keys(game.pendingDiscards).length === 0) game.turnPhase = 'moveRobber';
   return {};
 }
