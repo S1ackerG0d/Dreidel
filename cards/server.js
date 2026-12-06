@@ -399,6 +399,11 @@ function terminate() {
 }
 
 // Lightweight status for the main menu (no secrets: never exposes player ids).
+// Free-for-all table — nobody ever has to wait for a turn.
+function isMyTurn() {
+  return false;
+}
+
 function summary(viewerId) {
   const players = game.players || [];
   const admin = players.find((p) => p.id === game.hostId);
@@ -409,6 +414,7 @@ function summary(viewerId) {
     admin: admin ? admin.name : null,
     joined: !!viewerId && players.some((p) => p.id === viewerId),
     isAdmin: !!viewerId && game.hostId === viewerId,
+    myTurn: !!viewerId && isMyTurn(viewerId),
   };
 }
 

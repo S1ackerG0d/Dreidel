@@ -576,6 +576,20 @@ function terminate() {
 }
 
 // Lightweight status for the main menu (no secrets, no player ids).
+// Is the game waiting on this player? Every living player votes by day; at
+// night the Mafia (until they agree), Doctor and Cop each pick a target.
+function isMyTurn(id) {
+  const p = findPlayer(id);
+  if (!p || !p.alive) return false;
+  if (game.phase === 'day') return !(id in game.votes);
+  if (game.phase !== 'night' || !game.night) return false;
+  const n = game.night;
+  if (p.role === 'mafia') return !n.mafia[id] || mafiaTarget() === null; // still disagreeing
+  if (p.role === 'doctor') return n.doctor == null;
+  if (p.role === 'cop') return n.cop == null;
+  return false;
+}
+
 function summary(viewerId) {
   const players = game.players || [];
   const admin = players.find((p) => p.id === game.hostId);
@@ -586,6 +600,7 @@ function summary(viewerId) {
     admin: admin ? admin.name : null,
     joined: !!viewerId && players.some((p) => p.id === viewerId),
     isAdmin: !!viewerId && game.hostId === viewerId,
+    myTurn: !!viewerId && isMyTurn(viewerId),
   };
 }
 

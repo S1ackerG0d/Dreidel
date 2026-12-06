@@ -41,6 +41,19 @@ shows, for every game, whether it's empty, in the lobby or in progress, how
 many players are in it, who the admin is, and whether *you* are in it / its
 admin.
 
+### Turn pings
+
+When a game is waiting on you — your spin, your bid, your vote, your night
+action, an answer only you can give — you get pinged: a chime, a buzz on
+phones, and a 🔔 in the tab title. This works for **every game you've
+joined, not just the one on screen**: a banner at the bottom of the game page
+links you to other games waiting on you ("🔔 Your turn in 🎲 Settlers →"), and
+the menu marks those games with a pulsing **Your turn!** pill. Tap the 🔔 next
+to **← All games** (or on the menu) to mute or unmute it. Turning it on also
+asks to allow system notifications, which only work when the server is opened
+as `localhost`, because browsers block them on plain-HTTP LAN addresses.
+Browsers also only play sound after you've clicked or tapped the page once.
+
 ### Requirements
 
 - Node.js 18 or newer (`node --version` to check)
@@ -86,8 +99,9 @@ sudo firewall-cmd --add-port=4000/tcp   # Fedora/RHEL (firewalld)
 - `server.js` — the one server. Serves the menu (`menu/index.html`) at `/`,
   reports each room's status at `/api/games`, and hands `/<game>/…` requests to
   that game's module. `POST /api/terminate` lets a game's admin end it.
-- `menu/hub.js` — loaded by every game page; adds the admin's End game button
-  and sends players back to the menu when their game is ended.
+- `menu/hub.js` — loaded by every game page (and the menu); adds the admin's
+  End game button, sends players back to the menu when their game is ended,
+  and pings players when it's their turn in any game.
 - `<game>/server.js` — each game's logic. It exports `handleRequest`,
   `summary` and `terminate`; run directly (`node rps/server.js`) it still works standalone on
   its own port.
@@ -97,5 +111,7 @@ sudo firewall-cmd --add-port=4000/tcp   # Fedora/RHEL (firewalld)
 ### Adding a game
 
 Put it in its own folder with a `server.js` that exports `handleRequest(req,
-res)`, `summary(viewerId)` and `terminate()` (copy any existing game), give
+res)`, `summary(viewerId)` and `terminate()` (copy any existing game; `summary`
+reports `myTurn` when the game is waiting on that player, which drives the
+turn pings), give
 its client relative URLs, load `/hub.js` before its own scripts, and add an entry to the `GAMES` list in the root `server.js`.
