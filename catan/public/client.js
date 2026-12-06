@@ -116,6 +116,7 @@ function render() {
   $('join-screen').classList.toggle('hidden', !showJoin);
   $('lobby-screen').classList.toggle('hidden', !(state && state.phase === 'lobby' && !showJoin));
   $('play-screen').classList.toggle('hidden', !inGame);
+  document.body.classList.toggle('in-game', !!inGame);
   $('over-screen').classList.toggle('hidden', !over);
 
   if (!state || showJoin) return;

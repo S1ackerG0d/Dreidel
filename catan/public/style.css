@@ -189,3 +189,44 @@ footer { text-align: center; margin-top: 0.5rem; }
 .neutral-list { margin-top: 0.6rem; }
 .neutral-list li { background: #11163a; opacity: 0.85; }
 .neutral-list .swatch { opacity: 0.7; }
+
+/* Wide screens: lay the game out side by side so it fits without scrolling —
+   players and log on the left, the board in the middle, your hand on the right. */
+@media (min-width: 1000px) {
+  body.in-game #app { max-width: 1600px; padding: 0.6rem 1rem 0.6rem; }
+  body.in-game header { display: flex; align-items: baseline; justify-content: center; gap: 0.8rem; margin-bottom: 0.6rem; }
+  body.in-game header h1 { font-size: 1.4rem; }
+  body.in-game footer { margin-top: 0; }
+  body.in-game .legend { margin: 0.2rem 0 0; }
+
+  #play-screen {
+    display: grid;
+    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr) minmax(280px, 360px);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "players board hand"
+      "log     board hand";
+    gap: 1rem;
+    align-items: start;
+    /* viewport minus the compact header and the one-line legend */
+    height: calc(100vh - 7rem);
+  }
+  #play-screen.hidden { display: none; }
+  #play-screen > .card { margin-bottom: 0; }
+
+  #players-card { grid-area: players; }
+  #log-card { grid-area: log; align-self: stretch; display: flex; flex-direction: column; min-height: 0; }
+  #log-card .log { max-height: none; flex: 1; min-height: 0; }
+  #hand-card { grid-area: hand; max-height: 100%; overflow-y: auto; }
+
+  #board-wrap {
+    grid-area: board; align-self: stretch;
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  #board-container { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: center; }
+  #board { width: 100%; height: 100%; }
+
+  #players-card h2, #log-card h2, #hand-card h2 { font-size: 1.15rem; margin-bottom: 0.6rem; }
+  #players-card { padding: 0.9rem; }
+  .player-list li { flex-wrap: wrap; gap: 0.3rem; }
+}

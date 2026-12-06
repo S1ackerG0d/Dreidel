@@ -132,6 +132,24 @@ const sk = handleAction({ type: 'sacrificeKnight', playerId: roller });
 check(sk.status === 200 && meP.tokens === beforeTokens + 2 && meP.dev.length === 0,
   'sacrificing a Knight removes the card and grants 2 tokens');
 
+// Playing a Knight moves the robber without making anyone discard, even when
+// both players hold more than 7 cards.
+meP.dev = [{ type: 'knight', boughtTurn: -1 }];
+meP.resources = { wood: 2, brick: 2, sheep: 2, wheat: 2, ore: 2 };
+oppP.resources = { wood: 2, brick: 2, sheep: 2, wheat: 2, ore: 2 };
+game().playedDevThisTurn = false;
+const kn = handleAction({ type: 'playDev', playerId: roller, cardType: 'knight' });
+check(kn.status === 200 && game().turnPhase === 'moveRobber',
+  'playing a Knight goes straight to moving the robber');
+check(Object.keys(game().pendingDiscards || {}).length === 0 &&
+  meP.resources.wood === 2 && oppP.resources.wood === 2,
+  'playing a Knight does not trigger the more-than-7-cards discard');
+{
+  const h = TOPO.hexes.find((x) => x.id !== game().board.robber).id;
+  handleAction({ type: 'moveRobber', playerId: roller, hexId: h });
+  if (game().turnPhase === 'steal') handleAction({ type: 'steal', playerId: roller, targetId: game().stealTargets[0] });
+}
+
 // Token robber moves the game into the robber sequence without a 7.
 meP.tokens = 5;
 const tr = handleAction({ type: 'tokenRobber', playerId: roller });
