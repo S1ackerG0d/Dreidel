@@ -6,6 +6,7 @@ const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
 const { checkName } = require('../names');
+const { createUndo } = require('../undo');
 
 const { buildTopology, randomizeBoard, RESOURCES } = require('./board');
 
@@ -1294,7 +1295,7 @@ function handleRequest(req, res) {
       try { parsed = JSON.parse(body || '{}'); }
       catch { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: 'Invalid JSON.' })); return; }
       let out;
-      try { out = handleAction(parsed); }
+      try { out = undo.handle(parsed, handleAction); }
       catch (err) { console.error(err); out = { status: 500, json: { error: 'Server error.' } }; }
       res.writeHead(out.status, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(out.json));
@@ -1307,9 +1308,26 @@ function handleRequest(req, res) {
 
 const server = http.createServer(handleRequest);
 
+// Undo by unanimous consent (see ../undo.js): every move is an undo point.
+const undo = createUndo({
+  snapshot: () => structuredClone(game),
+  restore: (snap) => { game = snap; },
+  players: () => game.players,
+  clients,
+  broadcast,
+  log: addLog,
+  labels: {
+    placeSettlement: 'starting settlement', placeRoad: 'starting road',
+    buildSettlement: 'settlement', buildRoad: 'road', buildCity: 'city', roll: 'dice roll',
+    moveRobber: 'robber move', buyDev: 'development card purchase', playDev: 'development card',
+    sendResources: 'resource gift', endTurn: 'end of turn',
+  },
+});
+
 // Admin "terminate": wipe the room back to empty (everyone loses their seat;
 // the next person to join becomes admin) and tell every open page it ended.
 function terminate() {
+  undo.clear();
   game = freshGame();
   for (const res of clients.values()) {
     try { res.write('event: terminated\ndata: {}\n\n'); res.end(); } catch {}
@@ -1365,4 +1383,4 @@ if (require.main === module) {
 module.exports = {
   handleRequest,
   summary,
-  terminate, handleAction, getGame: () => game, TOPO };
+  terminate, handleAction, getGame: () => game, TOPO, undo };

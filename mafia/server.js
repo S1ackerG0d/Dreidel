@@ -10,6 +10,7 @@ const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
 const { checkName } = require('../names');
+const { createUndo, inPlace } = require('../undo');
 
 const PORT = Number(process.env.PORT) || 4100;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -546,7 +547,7 @@ function handleRequest(req, res) {
         res.end(JSON.stringify({ error: 'Invalid JSON.' }));
         return;
       }
-      const { status, json } = handleAction(parsed);
+      const { status, json } = undo.handle(parsed, handleAction);
       res.writeHead(status, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(json));
     });
@@ -576,8 +577,20 @@ if (require.main === module) {
   });
 }
 
+// Undo by unanimous consent (see ../undo.js): every move is an undo point.
+const undo = createUndo({
+  ...inPlace(game),
+  players: () => game.players,
+  clients,
+  broadcast,
+  log: addLog,
+  // Night actions are secret: never say who acted.
+  labels: { nightAction: () => 'a night action' },
+});
+
 // Admin "terminate": wipe the room back to empty and tell every open page.
 function terminate() {
+  undo.clear();
   for (const k of Object.keys(game)) delete game[k];
   Object.assign(game, structuredClone(INITIAL_GAME));
   for (const res of clients.values()) {
@@ -615,4 +628,4 @@ function summary(viewerId) {
   };
 }
 
-module.exports = { handleRequest, summary, terminate, handleAction, getGame: () => game, stateFor, MODES };
+module.exports = { handleRequest, summary, terminate, undo, handleAction, getGame: () => game, stateFor, MODES };
