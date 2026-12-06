@@ -391,6 +391,12 @@ function terminate() {
 }
 
 // Lightweight status for the main menu (no secrets: never exposes player ids).
+// Is the game waiting on this player to throw?
+function isMyTurn(id) {
+  const p = findPlayer(id);
+  return game.phase === 'picking' && !!p && !p.locked;
+}
+
 function summary(viewerId) {
   const players = game.players || [];
   const admin = players.find((p) => p.id === game.hostId);
@@ -401,6 +407,7 @@ function summary(viewerId) {
     admin: admin ? admin.name : null,
     joined: !!viewerId && players.some((p) => p.id === viewerId),
     isAdmin: !!viewerId && game.hostId === viewerId,
+    myTurn: !!viewerId && isMyTurn(viewerId),
   };
 }
 

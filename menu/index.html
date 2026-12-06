@@ -32,6 +32,11 @@
     .pill.lobby { color: var(--ok); }
     .pill.live { color: var(--warn); }
     .pill.you { background: var(--accent); color: #1a1a1a; font-weight: 600; }
+    .pill.turn { background: var(--ok); color: #10241a; font-weight: 700; animation: turn-pulse 1.4s ease-in-out infinite; }
+    @keyframes turn-pulse { 50% { opacity: .55; } }
+    a.game.my-turn { border-color: var(--ok); }
+    .head { display: flex; align-items: center; gap: 12px; }
+    .bell { margin-left: auto; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--text); font: 600 .85rem system-ui, sans-serif; cursor: pointer; }
     .err { color: var(--warn); }
     .notice { margin: 0 0 20px; padding: 10px 14px; border-radius: 10px; background: #2b2e40; border-left: 4px solid var(--warn); }
     .notice[hidden] { display: none; }
@@ -40,14 +45,19 @@
 </head>
 <body>
   <main>
-    <h1>🎉 LAN Party Games</h1>
+    <div class="head"><h1>🎉 LAN Party Games</h1><span id="bell-slot"></span></div>
     <p class="sub">Pick a game. The first person to join a game becomes its admin and decides when it starts.</p>
     <p id="notice" class="notice" hidden></p>
     <div id="grid" class="grid"></div>
     <p id="err" class="err"></p>
   </main>
+  <script src="/hub.js" data-menu></script>
   <script>
     'use strict';
+    if (window.LanHub) {
+      LanHub.bell.className = 'bell';
+      document.getElementById('bell-slot').replaceWith(LanHub.bell);
+    }
     const grid = document.getElementById('grid');
     const errEl = document.getElementById('err');
     let ids = null;
@@ -69,6 +79,7 @@
         pills.push(`<span class="pill">${s.players} player${s.players === 1 ? '' : 's'}</span>`);
         if (s.admin) pills.push(`<span class="pill">Admin: ${esc(s.admin)}</span>`);
       }
+      if (s.myTurn) pills.push('<span class="pill turn">🔔 Your turn!</span>');
       if (s.isAdmin) pills.push('<span class="pill you">You’re the admin</span>');
       else if (s.joined) pills.push('<span class="pill you">You’re in</span>');
       if (s.isAdmin) pills.push('<button type="button" class="end-btn" data-end="1">⏹ End game</button>');
@@ -85,7 +96,7 @@
         // First load has no ids yet — immediately re-query with saved ids.
         if (!q.toString() && games.some((g) => savedId(g.id))) return refresh();
         grid.innerHTML = games.map((g) => `
-          <a class="game" href="/${g.id}/" data-game="${g.id}" data-name="${esc(g.name)}">
+          <a class="game${g.status && g.status.myTurn ? ' my-turn' : ''}" href="/${g.id}/" data-game="${g.id}" data-name="${esc(g.name)}">
             <div class="top">
               <span class="emoji">${g.emoji}</span>
               <div><div class="name">${esc(g.name)}</div><div class="count">${esc(g.players)} players</div></div>
@@ -94,6 +105,7 @@
             <div class="status">${statusPills(g.status)}</div>
           </a>`).join('');
         errEl.textContent = '';
+        if (window.LanHub) LanHub.turnUpdate(games);
       } catch {
         errEl.textContent = 'Can’t reach the server — retrying…';
       }

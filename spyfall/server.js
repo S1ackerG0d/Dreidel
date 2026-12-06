@@ -544,6 +544,13 @@ function terminate() {
 }
 
 // Lightweight status for the main menu (no secrets: never exposes player ids).
+// Is the game waiting on this player? Questions are asked out loud, so the
+// only thing the app waits on is a vote on someone else's accusation.
+function isMyTurn(id) {
+  const a = game.accusation;
+  return game.phase === 'playing' && !!a && id !== a.accusedId && !a.votes.has(id);
+}
+
 function summary(viewerId) {
   const players = game.players || [];
   const admin = players.find((p) => p.id === game.hostId);
@@ -554,6 +561,7 @@ function summary(viewerId) {
     admin: admin ? admin.name : null,
     joined: !!viewerId && players.some((p) => p.id === viewerId),
     isAdmin: !!viewerId && game.hostId === viewerId,
+    myTurn: !!viewerId && isMyTurn(viewerId),
   };
 }
 

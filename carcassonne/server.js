@@ -310,6 +310,11 @@ function terminate() {
 }
 
 // Lightweight status for the main menu (no secrets: never exposes player ids).
+// Is the game waiting on this player to lay a tile?
+function isMyTurn(id) {
+  return room.phase === 'playing' && currentPlayerId() === id;
+}
+
 function summary(viewerId) {
   const players = room.players || [];
   const admin = players.find((p) => p.id === room.hostId);
@@ -320,6 +325,7 @@ function summary(viewerId) {
     admin: admin ? admin.name : null,
     joined: !!viewerId && players.some((p) => p.id === viewerId),
     isAdmin: !!viewerId && room.hostId === viewerId,
+    myTurn: !!viewerId && isMyTurn(viewerId),
   };
 }
 
