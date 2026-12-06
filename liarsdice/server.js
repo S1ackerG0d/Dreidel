@@ -10,6 +10,16 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
+const { checkName } = require('../names');
+
+// Player names: no duplicates, and nothing that could be mistaken for part of
+// the game (see ../names.js — case, spacing and punctuation are ignored).
+const NAME_RULES = {
+  game: "Liar's Dice",
+  // The calls, and the dice faces (a name like "Fives" reads as a bid).
+  words: ['Liar', 'Liars', 'Spot On', 'Wild', 'Ones', 'Twos', 'Threes', 'Fours', 'Fives', 'Sixes'],
+  exact: ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Bid', 'Dice', 'Die', 'Cup', 'Spot'],
+};
 
 const PORT = Number(process.env.PORT) || 3700;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -300,8 +310,9 @@ function handleAction(body) {
 
   switch (type) {
     case 'join': {
-      const name = String(body.name || '').trim().slice(0, 20);
-      if (!name) return bad('Name is required.');
+      const checked = checkName(body.name, { ...NAME_RULES, taken: game.players.map((p) => p.name) });
+      if (checked.error) return bad(checked.error);
+      const name = checked.name;
       if (game.phase !== 'lobby') return bad('A game is in progress — wait for it to finish.');
       if (game.players.length >= MAX_PLAYERS) return bad(`Room is full (${MAX_PLAYERS} players max).`);
       const id = crypto.randomUUID();

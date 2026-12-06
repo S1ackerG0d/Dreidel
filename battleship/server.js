@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
+const { checkName } = require('../names');
 
 const PORT = Number(process.env.PORT) || 3800;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -18,6 +19,15 @@ const SHIPS = [
   { name: 'Submarine', size: 3 },
   { name: 'Destroyer', size: 2 },
 ];
+
+// Player names: no duplicates, and nothing that could be mistaken for part of
+// the game (see ../names.js — case, spacing and punctuation are ignored).
+const NAME_RULES = {
+  game: 'Battleship',
+  words: [...SHIPS.map((s) => s.name), 'Sub', 'Fleet', 'Hit', 'Miss', 'Sunk'],
+  // "B7" would be read as a shot, not a person.
+  patterns: [{ re: /^[a-j](10|[1-9])$/, why: 'a board coordinate' }],
+};
 
 // ---------------------------------------------------------------------------
 // Game state (single shared room, exactly two players)
@@ -264,8 +274,9 @@ function handleAction(body) {
 
   switch (type) {
     case 'join': {
-      const name = String(body.name || '').trim().slice(0, 20);
-      if (!name) return { status: 400, json: { error: 'Name is required.' } };
+      const checked = checkName(body.name, { ...NAME_RULES, taken: game.players.map((p) => p.name) });
+      if (checked.error) return { status: 400, json: { error: checked.error } };
+      const name = checked.name;
       if (game.phase !== 'lobby') {
         return { status: 400, json: { error: 'A battle is already in progress.' } };
       }

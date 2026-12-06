@@ -41,6 +41,25 @@ shows, for every game, whether it's empty, in the lobby or in progress, how
 many players are in it, who the admin is, and whether *you* are in it / its
 admin.
 
+### Player names
+
+Names are checked when you join a game:
+
+- **No duplicates.** Two players in the same game can't share a name. Case,
+  accents, spaces and punctuation are ignored, so `Bob`, `bob` and `B.O.B.`
+  all count as the same name.
+- **No names that could be confused with the game.** Each game blocks its own
+  terms. For example, Settlers blocks the player colours (`Red`, `Orange`,
+  `White`, `Blue`), `Catan`, the resources and the `Robber`. Battleship blocks
+  ship names and grid squares like `B7`, and Spyfall blocks every location.
+  Most terms are blocked anywhere in the name, so `Red Ryan` is refused
+  but `Fred` is fine.
+- **Never allowed in any game:** names that are just a number, and UI words
+  like `Admin`, `Host`, `Player`, `Everyone`, `You` or `Me`.
+
+The shared filter is in `names.js`, and each game's own list is the
+`NAME_RULES` block near the top of its `server.js`.
+
 ### Turn pings
 
 When a game is waiting on you — your spin, your bid, your vote, your night

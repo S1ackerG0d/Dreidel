@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
+const { checkName } = require('../names');
 
 const { buildTopology, randomizeBoard, RESOURCES } = require('./board');
 
@@ -20,6 +21,19 @@ const COLORS = [
   { color: '#e9e9ef', name: 'White' },
   { color: '#3b6fd4', name: 'Blue' },
 ];
+
+// Player names: no duplicates, and nothing that could be mistaken for part of
+// the game (see ../names.js — case, spacing and punctuation are ignored).
+const NAME_RULES = {
+  game: 'Settlers',
+  // Every player colour (the 2-player neutrals use the unused ones too), the
+  // resources under both their names, and the pieces/cards the log talks about.
+  words: [...COLORS.map((c) => c.name), 'Catan', 'Settlers', 'Settler', 'Neutral',
+    'Robber', 'Bank', 'Desert', ...RESOURCES, 'Lumber', 'Wool', 'Grain',
+    'Knight', 'Monopoly', 'Year of Plenty', 'Road Building', 'Longest Road', 'Largest Army',
+    'Victory Point'],
+  exact: ['Road', 'Settlement', 'City', 'Army', 'VP', 'Port', 'Harbor', 'Harbour', 'Dice'],
+};
 
 // Dice-probability "pips" for each number token (used to seed neutral spots).
 const PIPS = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1 };
@@ -1130,8 +1144,9 @@ function handleAction(body) {
   const { type, playerId } = body;
 
   if (type === 'join') {
-    const name = String(body.name || '').trim().slice(0, 20);
-    if (!name) return { status: 400, json: { error: 'Name is required.' } };
+    const checked = checkName(body.name, { ...NAME_RULES, taken: game.players.map((p) => p.name) });
+    if (checked.error) return { status: 400, json: { error: checked.error } };
+    const name = checked.name;
     if (game.phase !== 'lobby') return { status: 400, json: { error: 'Game already in progress.' } };
     if (game.players.length >= COLORS.length) return { status: 400, json: { error: 'Game is full (4 players max).' } };
     const id = crypto.randomUUID();

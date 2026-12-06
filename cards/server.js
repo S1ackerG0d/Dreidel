@@ -5,6 +5,17 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
+const { checkName } = require('../names');
+
+// Player names: no duplicates, and nothing that could be mistaken for part of
+// the game (see ../names.js — case, spacing and punctuation are ignored).
+const NAME_RULES = {
+  game: 'Card Table',
+  // Suits, the shared piles, and single letters that read like a rank (A, J, Q, K).
+  words: ['Spades', 'Spade', 'Hearts', 'Heart', 'Diamonds', 'Diamond', 'Clubs', 'Club',
+    'Joker', 'Deck', 'Dealer', 'Table', 'Pile', 'Discard'],
+  exact: ['A', 'J', 'Q', 'K', 'Ace'],
+};
 
 const PORT = Number(process.env.PORT) || 3100;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -145,8 +156,9 @@ function handleAction(body) {
 
   switch (type) {
     case 'join': {
-      const name = String(body.name || '').trim().slice(0, 20);
-      if (!name) return { status: 400, json: { error: 'Name is required.' } };
+      const checked = checkName(body.name, { ...NAME_RULES, taken: game.players.map((p) => p.name) });
+      if (checked.error) return { status: 400, json: { error: checked.error } };
+      const name = checked.name;
       if (game.players.length >= 10) {
         return { status: 400, json: { error: 'Table is full (10 players max).' } };
       }
