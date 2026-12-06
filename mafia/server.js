@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
+const { checkName } = require('../names');
 
 const PORT = Number(process.env.PORT) || 4100;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -22,6 +23,16 @@ const ROLES = {
   cop: { name: 'Cop', team: 'town', blurb: 'Each night, investigate one player and learn whether they are Mafia.' },
   doctor: { name: 'Doctor', team: 'town', blurb: 'Each night, choose one other player to protect from the Mafia. You cannot protect yourself.' },
   villager: { name: 'Villager', team: 'town', blurb: 'You have no night power. Use your vote by day to find the Mafia.' },
+};
+
+// Player names: no duplicates, and nothing that could be mistaken for part of
+// the game (see ../names.js — case, spacing and punctuation are ignored).
+const NAME_RULES = {
+  game: 'Mafia',
+  // Roles (yours could be read as a claim) and the vote options.
+  words: [...Object.values(ROLES).map((r) => r.name), 'Mafioso', 'Town', 'Townsperson',
+    'Detective', 'Godfather', 'Dead'],
+  exact: ['Doc', 'Skip', 'Abstain', 'No vote', 'Alive', 'Killed'],
 };
 
 // Only one mode for now. Add more here; the lobby lists them automatically.
@@ -348,11 +359,11 @@ function handleAction(body) {
 
   switch (type) {
     case 'join': {
-      const name = String(body.name || '').trim().slice(0, 20);
-      if (!name) return bad('Name is required.');
+      const checked = checkName(body.name, { ...NAME_RULES, taken: game.players.map((p) => p.name) });
+      if (checked.error) return bad(checked.error);
+      const name = checked.name;
       if (game.phase !== 'lobby') return bad('A game is in progress — wait for it to finish.');
       if (game.players.length >= MAX_PLAYERS) return bad(`The room is full (${MAX_PLAYERS} players).`);
-      if (game.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) return bad('That name is taken.');
       const id = crypto.randomUUID();
       game.players.push({ id, name, connected: false, role: null, alive: true, diedOn: null });
       if (!game.hostId) game.hostId = id;

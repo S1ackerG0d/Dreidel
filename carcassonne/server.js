@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
+const { checkName } = require('../names');
 
 // engine.js resolves TILE_TYPES/START_TILE through the global scope at call
 // time (in the browser they come from the tiles.js <script>), so mirror the
@@ -31,6 +32,15 @@ const COLORS = [
   { color: '#3ba05a', name: 'Green' },
   { color: '#4a4a52', name: 'Black' },
 ];
+
+// Player names: no duplicates, and nothing that could be mistaken for part of
+// the game (see ../names.js — case, spacing and punctuation are ignored).
+const NAME_RULES = {
+  game: 'Carcassonne',
+  words: [...COLORS.map((c) => c.name), 'Carcassonne', 'Meeple', 'Farmer', 'Knight', 'Monk',
+    'Thief', 'Cloister', 'Monastery'],
+  exact: ['Road', 'City', 'Field', 'Farm', 'Tile'],
+};
 
 // ---------------------------------------------------------------------------
 // Room state (single shared room — one table per host)
@@ -114,8 +124,9 @@ function handleAction(body) {
   const { type, playerId } = body;
 
   if (type === 'join') {
-    const name = String(body.name || '').trim().slice(0, 16);
-    if (!name) return err(400, 'Name is required.');
+    const checked = checkName(body.name, { ...NAME_RULES, taken: room.players.map((p) => p.name), maxLen: 16 });
+    if (checked.error) return err(400, checked.error);
+    const name = checked.name;
     if (room.phase !== 'lobby') return err(400, 'Game already in progress.');
     if (room.players.length >= COLORS.length) return err(400, 'Game is full (5 players max).');
     const id = crypto.randomUUID();

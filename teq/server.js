@@ -5,6 +5,15 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
+const { checkName } = require('../names');
+
+// Player names: no duplicates, and nothing that could be mistaken for part of
+// the game (see ../names.js — case, spacing and punctuation are ignored).
+const NAME_RULES = {
+  game: 'That Escalated Quickly',
+  // Numbers are already blocked everywhere; also the game's own labels.
+  exact: ['TEQ', 'That Escalated Quickly', 'Number', 'Answer', 'Order'],
+};
 
 const PORT = Number(process.env.PORT) || 3600;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -279,8 +288,9 @@ function handleAction(body) {
 
   switch (type) {
     case 'join': {
-      const name = String(body.name || '').trim().slice(0, 20);
-      if (!name) return err(400, 'Name is required.');
+      const checked = checkName(body.name, { ...NAME_RULES, taken: game.players.map((p) => p.name) });
+      if (checked.error) return err(400, checked.error);
+      const name = checked.name;
       if (game.phase !== 'lobby') return err(400, 'A game is already in progress.');
       if (game.players.length >= 10) return err(400, 'Room is full (10 players max).');
       const id = crypto.randomUUID();

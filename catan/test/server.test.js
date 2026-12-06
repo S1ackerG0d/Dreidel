@@ -174,5 +174,15 @@ if (game().turnPhase === 'main') {
   }
 }
 
+// ---- robber discards ----------------------------------------------------------
+// The log names the cards each player gives up to the robber.
+game().turnPhase = 'discard';
+game().pendingDiscards = { [oppP.id]: 4 };
+oppP.resources = { wood: 3, brick: 2, sheep: 0, wheat: 1, ore: 2 };
+const dis = handleAction({ type: 'discard', playerId: oppP.id, discard: { wood: 2, brick: 1, ore: 1 } });
+const lastLog = game().log[game().log.length - 1].message;
+check(dis.status === 200 && lastLog === `${oppP.name} discarded 4 cards to the robber: 2 wood, 1 brick, 1 ore.`,
+  'the log lists which cards were discarded to the robber');
+
 console.log(failures === 0 ? '\nAll tests passed.' : `\n${failures} test(s) failed.`);
 process.exit(failures === 0 ? 0 : 1);
