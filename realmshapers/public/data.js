@@ -225,14 +225,15 @@
   ];
   const MANA_ACTION = Object.fromEntries(MANA_ACTIONS.map((a) => [a.id, a]));
 
-  // Boons: one at the start, then a new one each time you pass. `gain` is paid
-  // at once when you take the boon. Sailing and special actions last while you
-  // hold it; `pass` points are scored when you pass with it.
+  // Boons: taken when passing and applied to the following round (the starting
+  // boon applies to round 1). `gain` is paid at once when the boon is taken;
+  // Sailing and special actions work during the following round; `pass` points
+  // are scored when passing at the end of it.
   const BOONS = [
     { id: 'b1', gain: { sages: 1 }, text: '+1 Sage' },
     { id: 'b2', gain: { workers: 1, mana: 3 }, text: '+1 Worker, +3 mana' },
     { id: 'b3', gain: { coins: 6 }, text: '+6 Coins' },
-    { id: 'b4', gain: { mana: 3 }, sailing: 1, text: '+3 mana; Sailing +1 while you hold it' },
+    { id: 'b4', gain: { mana: 3 }, sailing: 1, text: '+3 mana; Sailing +1 next round' },
     { id: 'b5', gain: { coins: 2 }, action: 'shovel', text: '+2 Coins; special action: 1 free shovel' },
     { id: 'b6', gain: { coins: 4 }, action: 'spirit', text: '+4 Coins; special action: +1 on a Spirit track' },
     { id: 'b7', gain: { coins: 2 }, pass: 'cottage', text: '+2 Coins; on passing, 1 point per Cottage' },

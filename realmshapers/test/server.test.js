@@ -251,6 +251,8 @@ function landChain(len) {
   check(srv.nextIncome(pa).coins === 0, 'the new boon is not in next income either');
   game().round = RS.ROUNDS;
   check(srv.nextIncome(pa) === null, 'no next income in the last round');
+  pa.boon = 'b4'; // taken on passing in round 5, so it applies to round 6
+  check(srv.sailingOf(pa) === pa.sailing + 1, 'the Sailing boon works in round 6 too');
 }
 
 {

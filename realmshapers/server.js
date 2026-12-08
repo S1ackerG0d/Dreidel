@@ -208,9 +208,11 @@ function bridgePartners(h, owner) {
 // Directly adjacent spaces for a player: neighbours plus their own bridges.
 function directFor(h, pid) { return HEX[h].nb.concat(bridgePartners(h, pid)); }
 
+// Sailing for this round: a boon's bonus applies to the round it is held, i.e.
+// the round after it was taken on passing (or round 1 for the starting boon).
 function sailingOf(p) {
   let s = p.sailing;
-  if (p.boon && RS.BOON[p.boon].sailing && game.round < RS.ROUNDS) s += RS.BOON[p.boon].sailing;
+  if (p.boon && RS.BOON[p.boon].sailing) s += RS.BOON[p.boon].sailing;
   return s;
 }
 function digRate(p) { return RS.DIG_RATES[p.digging]; }
@@ -1557,5 +1559,5 @@ if (require.main === module) {
 
 module.exports = {
   handleRequest, summary, terminate, undo,
-  handleAction, getGame: () => game, setGame: (g) => { game = g; }, TOPO, reachSet, skipSet, nextIncome,
+  handleAction, getGame: () => game, setGame: (g) => { game = g; }, TOPO, reachSet, skipSet, nextIncome, sailingOf,
 };

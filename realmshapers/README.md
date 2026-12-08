@@ -43,10 +43,11 @@ eight round goals are drawn at random.
 | **Special action** from a boon, a blessing or your Citadel | — |
 | **Pass.** Return your boon and take a new one with any Coins piled on it. The first to pass starts next round | — |
 
-**Boons** pay out the moment you take one (at the start and when you pass):
-the Workers, Coins, Sages or mana on it are yours at once. Its Sailing bonus
-or special action lasts while you hold it, and its "on passing" points are
-scored when you pass with it.
+**Boons.** You take a boon when you pass, and it applies to the following
+round; your starting boon applies to round 1. The Workers, Coins, Sages or
+mana on it are paid the moment you take it. Its Sailing bonus or special
+action works during that following round, and its "on passing" points are
+scored when you pass at the end of it.
 
 **Conversions** are free on your turn:
 - 5 mana → Sage
