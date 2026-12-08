@@ -27,6 +27,7 @@ const GAMES = [
   { id: 'wavelength', name: 'Wavelength', emoji: '🎯', players: '2–12', blurb: 'Read the psychic’s mind and turn the dial.' },
   { id: 'liarsdice', name: "Liar's Dice", emoji: '🤥', players: '2–12', blurb: 'Hidden dice, bold bids. Call the liar — or get caught.' },
   { id: 'mafia', name: 'Mafia', emoji: '🔫', players: '7', blurb: 'The app moderates: secret roles, day votes, night kills.' },
+  { id: 'realmshapers', name: 'Realmshapers', emoji: '🌋', players: '2–5', blurb: 'Terraform the valley, grow your people, climb the Spirit tracks.' },
 ];
 
 // Load every game's request handler (each game module no longer listens on

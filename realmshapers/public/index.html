@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Realmshapers — LAN Party</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <a href="/" class="lan-menu-link" style="position:fixed;top:8px;left:8px;z-index:1000;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font:600 13px/1.2 system-ui,sans-serif;text-decoration:none;">← All games</a>
+  <div id="app">
+    <header>
+      <h1>🌋 Realmshapers</h1>
+      <p id="connection" class="status">Connecting…</p>
+    </header>
+
+    <!-- Join -->
+    <section id="join-screen" class="card narrow hidden">
+      <h2>Join the game</h2>
+      <div class="field">
+        <input id="name-input" type="text" maxlength="20" placeholder="Your name" autocomplete="off" />
+        <button id="join-btn">Join</button>
+      </div>
+      <p id="join-error" class="error"></p>
+      <p class="hint">2–5 players. Reshape the valley, build up your people, climb the Spirit tracks — most points after six rounds wins.</p>
+    </section>
+
+    <!-- Lobby -->
+    <section id="lobby-screen" class="card narrow hidden">
+      <h2>Lobby</h2>
+      <ul id="lobby-players" class="plist"></ul>
+      <div id="host-lobby" class="hidden">
+        <label class="toggle"><input type="checkbox" id="random-check" /> Deal factions at random</label>
+        <button id="start-btn" class="primary">Start game</button>
+      </div>
+      <p id="wait-host" class="hint hidden">Waiting for the admin to start…</p>
+      <details class="rules">
+        <summary>How to play</summary>
+        <div id="rules-text"></div>
+      </details>
+    </section>
+
+    <!-- Faction choice -->
+    <section id="factions-screen" class="hidden">
+      <div class="card">
+        <h2 id="factions-title">Choose your people</h2>
+        <p class="hint">Each people lives on one home terrain and can only build there. Players choose in seat order.</p>
+        <div id="faction-grid" class="faction-grid"></div>
+      </div>
+    </section>
+
+    <!-- Game -->
+    <section id="game-screen" class="hidden">
+      <div id="banner" class="card banner"></div>
+      <div class="layout">
+        <div class="col-main">
+          <div class="card board-card">
+            <div class="board-wrap"><svg id="board" xmlns="http://www.w3.org/2000/svg"></svg></div>
+            <div id="hex-panel" class="hex-panel hidden"></div>
+            <p id="play-error" class="error"></p>
+            <div class="legend" id="terrain-legend"></div>
+          </div>
+          <div class="card spirits-card">
+            <h2>Spirit tracks</h2>
+            <div id="spirits" class="spirits"></div>
+          </div>
+        </div>
+        <div class="col-side">
+          <div id="me-card" class="card hidden"></div>
+          <div class="card">
+            <h2>Round goals</h2>
+            <ol id="goals" class="goals"></ol>
+          </div>
+          <div class="card">
+            <h2>Mana actions <span class="sub">(once per round each)</span></h2>
+            <div id="mana-actions" class="mana-actions"></div>
+            <h2 class="mt">Boons <span class="sub">(take one when you pass)</span></h2>
+            <div id="boons" class="tiles"></div>
+            <details class="mt">
+              <summary>Blessings &amp; Town charters left</summary>
+              <div id="blessings" class="tiles small"></div>
+              <div id="charters" class="tiles small"></div>
+            </details>
+          </div>
+          <div class="card">
+            <h2>Players</h2>
+            <div id="players" class="players"></div>
+          </div>
+          <div class="card">
+            <h2>Log</h2>
+            <ul id="log" class="log"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="/hub.js"></script>
+  <script src="data.js"></script>
+  <script src="client.js"></script>
+</body>
+</html>
