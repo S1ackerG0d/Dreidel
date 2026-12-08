@@ -177,6 +177,9 @@ function handSetup(ids, layout) {
       P(pid).built.cottage++;
     }
   }
+  // Fixed round goals, so a randomly drawn "points per shovel" goal can't add
+  // points to the exact scores these rule checks expect.
+  g.goals = RS.GOALS.map((x) => x.id).filter((x) => RS.GOAL[x].build !== 'shovel').slice(0, RS.ROUNDS);
   g.phase = 'boons';
   g.setupOrder = ids.slice().reverse();
   placeAll();
@@ -229,6 +232,24 @@ function landChain(len) {
     if (new Set(homes).size !== homes.length) clash = true;
   }
   check(!clash, 'random deal gives every player a different terrain');
+}
+
+{
+  // Next income leaves out the boon you hold until you pass and take next round's.
+  const [a, b] = newTable(['Ann', 'Bob'], ['hearthfolk', 'mirewardens']);
+  placeAll();
+  const g = game();
+  const pa = P(a);
+  g.boons = [{ id: 'b3', coins: 0 }, { id: 'b2', coins: 0 }];
+  pa.boon = 'b3'; P(b).boon = 'b9';
+  check(srv.nextIncome(pa).coins === 0, 'the +6 Coins boon you hold is not in next income');
+  pa.boon = 'b1';
+  check(srv.nextIncome(pa).sages === 0, 'the +1 Sage boon you hold is not in next income');
+  giveTurn(a);
+  check(ok(act({ type: 'pass', playerId: a, boon: 'b3' })), 'pass and take the +6 Coins boon');
+  check(srv.nextIncome(pa).coins === 6, 'the boon taken on passing is in next income');
+  g.round = RS.ROUNDS;
+  check(srv.nextIncome(pa) === null, 'no next income in the last round');
 }
 
 {

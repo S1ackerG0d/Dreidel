@@ -171,16 +171,24 @@ function addIncome(total, r) {
   for (const k of ['workers', 'coins', 'sages', 'mana']) total[k] += r[k] || 0;
 }
 
-function income(p) {
+function income(p, withBoon = true) {
   const f = fac(p);
   const t = { workers: 0, coins: 0, sages: 0, mana: 0 };
   t.workers += 1 + Math.min(p.built.cottage, 7);
   for (let i = 0; i < p.built.market; i++) addIncome(t, RS.MARKET_INCOME[i]);
   t.sages += p.built.shrine + p.built.oracle;
   if (p.built.citadel) addIncome(t, f.citadelIncome);
-  if (p.boon) addIncome(t, RS.BOON[p.boon].income);
+  if (withBoon && p.boon) addIncome(t, RS.BOON[p.boon].income);
   for (const b of p.blessings) if (RS.BLESSING[b].income) addIncome(t, RS.BLESSING[b].income);
   return t;
+}
+
+// What a player will collect at the start of the next round, or null in the
+// last round. The boon held during a round goes back when passing, so it only
+// counts once the player has passed and taken next round's boon.
+function nextIncome(p) {
+  if (game.round >= RS.ROUNDS) return null;
+  return income(p, game.passed.includes(p.id));
 }
 
 // ---------------------------------------------------------------------------
@@ -1238,7 +1246,7 @@ function publicPlayer(p) {
     sagesSpent: p.sagesSpent, sailing: p.sailing, sailingNow: sailingOf(p), digging: p.digging,
     digRate: digRate(p), spirit: p.spirit, built: p.built, bridgesLeft: p.bridgesLeft,
     towns: p.towns, keys: keysLeft(p), charters: p.charters, blessings: p.blessings, boon: p.boon,
-    used: p.used, income: income(p), passed: game.passed.includes(p.id),
+    used: p.used, income: nextIncome(p), passed: game.passed.includes(p.id),
   });
   return out;
 }
@@ -1550,5 +1558,5 @@ if (require.main === module) {
 
 module.exports = {
   handleRequest, summary, terminate, undo,
-  handleAction, getGame: () => game, setGame: (g) => { game = g; }, TOPO, reachSet, skipSet,
+  handleAction, getGame: () => game, setGame: (g) => { game = g; }, TOPO, reachSet, skipSet, nextIncome,
 };
