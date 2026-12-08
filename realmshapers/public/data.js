@@ -289,18 +289,20 @@
 
   // ---------------------------------------------------------------------------
   // Map: 9 rows of pointy-top hexes, alternately 13 and 12 wide (odd rows are
-  // shifted half a hex right). '~' is river, '.' is land (terrain rolled per game).
+  // shifted half a hex right). The board is fixed: '~' is river and every other
+  // letter is a land space's starting terrain (see MAP_KEY), 11 of each type.
   // ---------------------------------------------------------------------------
+  const MAP_KEY = { m: 'meadow', b: 'bog', t: 'tarn', w: 'woodland', c: 'crag', a: 'cinder', d: 'dune' };
   const MAP_ROWS = [
-    '..~..~....~..',
-    '.~...~....~.',
-    '..~...~....~.',
-    '~~...~~...~.',
-    '..~~.~.~~.~~~',
-    '...~~...~~..',
-    '...~.~..~....',
-    '.~~..~..~~..',
-    '.~........~..',
+    'mcwtdambawtab',
+    'd~~mb~~db~~d',
+    '~~b~c~w~w~c~~',
+    'wtd~~at~a~am',
+    'bmatbmcd~~wbt',
+    'cw~~dw~~~mcm',
+    '~~~c~a~w~dbtd',
+    'dtm~~~tb~cmc',
+    'abctawdmc~twa',
   ];
   const HEX_R = 30;
 
@@ -311,7 +313,7 @@
     MAP_ROWS.forEach((row, r) => {
       [...row].forEach((ch, c) => {
         const h = {
-          id: hexes.length, r, c, river: ch === '~',
+          id: hexes.length, r, c, river: ch === '~', terrain: MAP_KEY[ch] || null,
           x: Math.round((w * (c + (r % 2 ? 0.5 : 0)) + w / 2 + 6) * 10) / 10,
           y: Math.round((HEX_R * 1.5 * r + HEX_R + 6) * 10) / 10,
           nb: [],
@@ -382,7 +384,7 @@
     FACTIONS, FACTION_IDS, shovelsNeeded, skipRange, skipCost, SKIP_VP, MANA_ACTIONS, MANA_ACTION,
     BOONS, BOON, BLESSINGS, BLESSING, GOALS, GOAL, CHARTERS, CHARTER,
     TOWN_SIZE, TOWN_POWER, START_VP, ROUNDS, MAX_SAGES, BRIDGES,
-    MAP_ROWS, buildTopology,
+    MAP_KEY, MAP_ROWS, buildTopology,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = RS;
   else root.RS = RS;

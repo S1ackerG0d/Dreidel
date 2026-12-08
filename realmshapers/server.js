@@ -56,24 +56,10 @@ function shuffle(arr) {
 }
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-// Roll terrain for the 77 land spaces: 11 of each type, shuffled, then swapped
-// around until as few neighbours as possible share a terrain.
-function rollTerrain() {
-  const land = TOPO.land;
-  const per = land.length / RS.TERRAIN_IDS.length;
-  const bag = shuffle(RS.TERRAIN_IDS.flatMap((t) => Array(per).fill(t)));
-  const terr = {};
-  land.forEach((id, i) => { terr[id] = bag[i]; });
-  const clashes = (id) => HEX[id].nb.filter((n) => terr[n] && terr[n] === terr[id]).length;
-  for (let iter = 0; iter < 6000; iter++) {
-    const a = land[Math.floor(Math.random() * land.length)];
-    const b = land[Math.floor(Math.random() * land.length)];
-    if (terr[a] === terr[b]) continue;
-    const before = clashes(a) + clashes(b);
-    [terr[a], terr[b]] = [terr[b], terr[a]];
-    if (clashes(a) + clashes(b) > before) [terr[a], terr[b]] = [terr[b], terr[a]];
-  }
-  return terr;
+// The board is fixed (see MAP_ROWS in data.js): every game starts from the same
+// terrain on the 77 land spaces.
+function startingTerrain() {
+  return Object.fromEntries(TOPO.land.map((id) => [id, HEX[id].terrain]));
 }
 
 // ---------------------------------------------------------------------------
@@ -295,7 +281,7 @@ function advanceSpirit(p, s, n) {
 // ---------------------------------------------------------------------------
 function startGame() {
   if (game.players.length < 2) return { error: 'Need at least 2 players.' };
-  game.terrain = rollTerrain();
+  game.terrain = startingTerrain();
   game.goals = shuffle(RS.GOALS.map((g) => g.id)).slice(0, RS.ROUNDS);
   game.boons = shuffle(RS.BOONS.map((b) => b.id)).slice(0, game.players.length + 3).map((id) => ({ id, coins: 0 }));
   game.blessings = Object.fromEntries(RS.BLESSINGS.map((b) => [b.id, b.copies]));
