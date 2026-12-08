@@ -524,6 +524,13 @@ function manaHtml(m) {
   return `<span class="pools"><span class="pool">I <b>${m[0]}</b></span><span class="pool">II <b>${m[1]}</b></span><span class="pool p3">III <b>${m[2]}</b></span></span>`;
 }
 
+// Next round's income (boons pay out when taken, so they aren't part of it).
+function incomeText(p) {
+  const inc = p.income;
+  if (!inc) return 'No more income (last round)';
+  return `Next income: ${inc.workers}👷 ${inc.coins}🪙 ${inc.sages}🧙 ${inc.mana} mana`;
+}
+
 function renderMe() {
   const p = me();
   const card = $('me-card');
@@ -531,10 +538,9 @@ function renderMe() {
   card.classList.remove('hidden');
   const f = fac(p);
   const turn = myTurn();
-  const inc = p.income;
   let h = `<h2><span class="dot big" style="background:${p.color}"></span> ${f.name} <span class="vp">${p.vp} pts</span></h2>
     <div class="res"><span>👷 <b>${p.workers}</b></span><span>🪙 <b>${p.coins}</b></span><span>🧙 <b>${p.sages}</b><span class="sub">/${RS.MAX_SAGES - p.sagesSpent}</span></span> ${manaHtml(p.mana)}</div>
-    <div class="sub">Next income: ${inc.workers}👷 ${inc.coins}🪙 ${inc.sages}🧙 ${inc.mana} mana · Sailing ${p.sailingNow} · Shovel = ${p.digRate}👷 · Bridges ${p.bridgesLeft} · Keys ${p.keys}</div>
+    <div class="sub">${incomeText(p)} · Sailing ${p.sailingNow} · Shovel = ${p.digRate}👷 · Bridges ${p.bridgesLeft} · Keys ${p.keys}</div>
     <div class="stock">${RS.BUILDING_IDS.map((b) => `<span title="${RS.BUILDINGS[b].name}s left">${RS.BUILDINGS[b].glyph} ${RS.BUILDINGS[b].max - p.built[b]}</span>`).join('')}</div>`;
 
   if (turn) {

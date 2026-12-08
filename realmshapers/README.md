@@ -16,14 +16,14 @@ three pools and climb four Spirit tracks. Most points at the end wins.
 3. In reverse seat order, everyone takes a starting **boon**.
    There are players + 3 boons on offer.
 
-The terrain is rolled fresh every game: 11 spaces of each of the 7 types, with
-as few same-terrain neighbours as possible. Six of the eight round goals are
-drawn at random.
+The board is the same every game: a fixed river valley of 9 rows with 11 land
+spaces of each of the 7 types (`MAP_ROWS` in `public/data.js`). Six of the
+eight round goals are drawn at random.
 
 ## A round
 
 1. **Income.** Workers from Cottages, Coins and mana from Markets, Sages from
-   Shrines and the Oracle, plus whatever your boon, blessings and Citadel give.
+   Shrines and the Oracle, plus whatever your blessings and Citadel give.
 2. **Actions.** Take turns doing one action each until everyone has passed.
 3. **Spirit rewards.** The round goal pays out for each player's progress on
    its Spirit track. This doesn't happen in round 6.
@@ -42,6 +42,12 @@ drawn at random.
 | **Mana action** (each one only once per round): bridge (3), Sage (3), 2 Workers (4), 7 Coins (4), 1 free shovel (4), 2 free shovels (6) | mana from pool III |
 | **Special action** from a boon, a blessing or your Citadel | — |
 | **Pass.** Return your boon and take a new one with any Coins piled on it. The first to pass starts next round | — |
+
+**Boons.** You take a boon when you pass, and it applies to the following
+round; your starting boon applies to round 1. The Workers, Coins, Sages or
+mana on it are paid the moment you take it. Its Sailing bonus or special
+action works during that following round, and its "on passing" points are
+scored when you pass at the end of it.
 
 **Conversions** are free on your turn:
 - 5 mana → Sage

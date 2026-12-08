@@ -53,6 +53,8 @@ function placeAll() {
 check(TOPO.hexes.length === 113, '113 spaces on the map');
 check(TOPO.land.length === 77, '77 land spaces (11 per terrain)');
 check(TOPO.bridges.length > 20, 'plenty of bridge spots');
+check(RS.MAP_ROWS.length === 9 && RS.MAP_ROWS.every((row, r) => row.length === (r % 2 ? 12 : 13)), 'map is 9 rows, 13 and 12 wide');
+check(RS.TERRAIN_IDS.every((t) => TOPO.land.filter((h) => TOPO.hexes[h].terrain === t).length === 11), 'fixed map has 11 of each terrain');
 check(RS.terraformSteps('meadow', 'dune') === 1, 'terrain cycle wraps around');
 check(RS.terraformSteps('meadow', 'woodland') === 3, 'opposite terrains are 3 shovels apart');
 check(RS.FACTION_IDS.length === 14, 'fourteen factions');
@@ -67,14 +69,15 @@ check(RS.BLESSINGS.reduce((s, b) => s + b.copies, 0) === 28, '28 blessing tiles'
 {
   const [a, b] = newTable(['Ann', 'Bob'], ['hearthfolk', 'mirewardens']);
   check(game().phase === 'placement', 'placement after factions');
+  check(TOPO.land.every((h) => game().terrain[h] === TOPO.hexes[h].terrain), 'game starts on the fixed board');
   check(!ok(act({ type: 'placeInitial', playerId: b, hex: TOPO.land[0] })), 'out-of-turn placement refused');
   const wrong = TOPO.land.find((h) => game().terrain[h] !== 'meadow');
   check(!ok(act({ type: 'placeInitial', playerId: a, hex: wrong })), 'starting cottage must be on home terrain');
   placeAll();
   check(game().phase === 'play' && game().round === 1, 'round 1 begins after boons');
   const pa = P(a);
-  // Income: 3 workers start + (1 base + 2 cottages) = 6 (+ boon workers)
-  const boonW = (RS.BOON[pa.boon].income.workers || 0);
+  // 3 workers start + income (1 base + 2 cottages) = 6, plus any Workers the starting boon paid
+  const boonW = (RS.BOON[pa.boon].gain.workers || 0);
   check(pa.workers === 3 + 3 + boonW, 'round-1 income includes cottages and base worker');
 
   check(pa.mana.reduce((s, x) => s + x, 0) === 12, 'mana totals 12 at start');
@@ -174,6 +177,9 @@ function handSetup(ids, layout) {
       P(pid).built.cottage++;
     }
   }
+  // Fixed round goals, so a randomly drawn "points per shovel" goal can't add
+  // points to the exact scores these rule checks expect.
+  g.goals = RS.GOALS.map((x) => x.id).filter((x) => RS.GOAL[x].build !== 'shovel').slice(0, RS.ROUNDS);
   g.phase = 'boons';
   g.setupOrder = ids.slice().reverse();
   placeAll();
@@ -226,6 +232,27 @@ function landChain(len) {
     if (new Set(homes).size !== homes.length) clash = true;
   }
   check(!clash, 'random deal gives every player a different terrain');
+}
+
+{
+  // Boons pay out at once when taken and are never part of income.
+  const [a, b] = newTable(['Ann', 'Bob'], ['hearthfolk', 'mirewardens']);
+  placeAll();
+  const g = game();
+  const pa = P(a);
+  g.boons = [{ id: 'b3', coins: 2 }, { id: 'b2', coins: 0 }];
+  pa.boon = 'b1'; P(b).boon = 'b9';
+  const inc = srv.nextIncome(pa);
+  check(inc.sages === 0 && inc.coins === 0, 'the boon you hold is not in next income');
+  giveTurn(a);
+  const coins = pa.coins;
+  check(ok(act({ type: 'pass', playerId: a, boon: 'b3' })), 'pass and take the +6 Coins boon');
+  check(pa.coins === coins + 6 + 2, 'the +6 Coins (and the Coins piled on it) are paid at once');
+  check(srv.nextIncome(pa).coins === 0, 'the new boon is not in next income either');
+  game().round = RS.ROUNDS;
+  check(srv.nextIncome(pa) === null, 'no next income in the last round');
+  pa.boon = 'b4'; // taken on passing in round 5, so it applies to round 6
+  check(srv.sailingOf(pa) === pa.sailing + 1, 'the Sailing boon works in round 6 too');
 }
 
 {
@@ -433,7 +460,10 @@ function landChain(len) {
     pa.workers = 10; pa.coins = 10;
     g.terrain[found.y2] = 'tarn';
     check(ok(act({ type: 'transform', playerId: a, hex: found.y2, target: 'tarn', build: true })), 'Tidecallers build the fourth structure');
-    check(pa.towns === 1 && g.riverTowns[found.r] === a, 'Town founded across the river');
+    // Any river space touching both groups may be the one that joins them.
+    const via = Object.keys(g.riverTowns).map(Number).find((r) => g.riverTowns[r] === a);
+    const touches = (grp) => via !== undefined && grp.some((h) => TOPO.hexes[via].nb.includes(h));
+    check(pa.towns === 1 && touches([found.x, found.x2]) && touches([found.y, found.y2]), 'Town founded across the river');
   }
 }
 

@@ -56,24 +56,10 @@ function shuffle(arr) {
 }
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-// Roll terrain for the 77 land spaces: 11 of each type, shuffled, then swapped
-// around until as few neighbours as possible share a terrain.
-function rollTerrain() {
-  const land = TOPO.land;
-  const per = land.length / RS.TERRAIN_IDS.length;
-  const bag = shuffle(RS.TERRAIN_IDS.flatMap((t) => Array(per).fill(t)));
-  const terr = {};
-  land.forEach((id, i) => { terr[id] = bag[i]; });
-  const clashes = (id) => HEX[id].nb.filter((n) => terr[n] && terr[n] === terr[id]).length;
-  for (let iter = 0; iter < 6000; iter++) {
-    const a = land[Math.floor(Math.random() * land.length)];
-    const b = land[Math.floor(Math.random() * land.length)];
-    if (terr[a] === terr[b]) continue;
-    const before = clashes(a) + clashes(b);
-    [terr[a], terr[b]] = [terr[b], terr[a]];
-    if (clashes(a) + clashes(b) > before) [terr[a], terr[b]] = [terr[b], terr[a]];
-  }
-  return terr;
+// The board is fixed (see MAP_ROWS in data.js): every game starts from the same
+// terrain on the 77 land spaces.
+function startingTerrain() {
+  return Object.fromEntries(TOPO.land.map((id) => [id, HEX[id].terrain]));
 }
 
 // ---------------------------------------------------------------------------
@@ -192,9 +178,15 @@ function income(p) {
   for (let i = 0; i < p.built.market; i++) addIncome(t, RS.MARKET_INCOME[i]);
   t.sages += p.built.shrine + p.built.oracle;
   if (p.built.citadel) addIncome(t, f.citadelIncome);
-  if (p.boon) addIncome(t, RS.BOON[p.boon].income);
   for (const b of p.blessings) if (RS.BLESSING[b].income) addIncome(t, RS.BLESSING[b].income);
   return t;
+}
+
+// What a player will collect at the start of the next round, or null in the
+// last round. Boons pay out when taken, so they are never part of income.
+function nextIncome(p) {
+  if (game.round >= RS.ROUNDS) return null;
+  return income(p);
 }
 
 // ---------------------------------------------------------------------------
@@ -216,9 +208,11 @@ function bridgePartners(h, owner) {
 // Directly adjacent spaces for a player: neighbours plus their own bridges.
 function directFor(h, pid) { return HEX[h].nb.concat(bridgePartners(h, pid)); }
 
+// Sailing for this round: a boon's bonus applies to the round it is held, i.e.
+// the round after it was taken on passing (or round 1 for the starting boon).
 function sailingOf(p) {
   let s = p.sailing;
-  if (p.boon && RS.BOON[p.boon].sailing && game.round < RS.ROUNDS) s += RS.BOON[p.boon].sailing;
+  if (p.boon && RS.BOON[p.boon].sailing) s += RS.BOON[p.boon].sailing;
   return s;
 }
 function digRate(p) { return RS.DIG_RATES[p.digging]; }
@@ -295,7 +289,7 @@ function advanceSpirit(p, s, n) {
 // ---------------------------------------------------------------------------
 function startGame() {
   if (game.players.length < 2) return { error: 'Need at least 2 players.' };
-  game.terrain = rollTerrain();
+  game.terrain = startingTerrain();
   game.goals = shuffle(RS.GOALS.map((g) => g.id)).slice(0, RS.ROUNDS);
   game.boons = shuffle(RS.BOONS.map((b) => b.id)).slice(0, game.players.length + 3).map((id) => ({ id, coins: 0 }));
   game.blessings = Object.fromEntries(RS.BLESSINGS.map((b) => [b.id, b.copies]));
@@ -395,6 +389,7 @@ function takeBoon(p, boonId) {
   const [b] = game.boons.splice(idx, 1);
   p.boon = b.id;
   if (b.coins) p.coins += b.coins;
+  grant(p, RS.BOON[b.id].gain); // paid at once, not as income
   return { coins: b.coins };
 }
 
@@ -1252,7 +1247,7 @@ function publicPlayer(p) {
     sagesSpent: p.sagesSpent, sailing: p.sailing, sailingNow: sailingOf(p), digging: p.digging,
     digRate: digRate(p), spirit: p.spirit, built: p.built, bridgesLeft: p.bridgesLeft,
     towns: p.towns, keys: keysLeft(p), charters: p.charters, blessings: p.blessings, boon: p.boon,
-    used: p.used, income: income(p), passed: game.passed.includes(p.id),
+    used: p.used, income: nextIncome(p), passed: game.passed.includes(p.id),
   });
   return out;
 }
@@ -1564,5 +1559,5 @@ if (require.main === module) {
 
 module.exports = {
   handleRequest, summary, terminate, undo,
-  handleAction, getGame: () => game, setGame: (g) => { game = g; }, TOPO, reachSet, skipSet,
+  handleAction, getGame: () => game, setGame: (g) => { game = g; }, TOPO, reachSet, skipSet, nextIncome, sailingOf,
 };

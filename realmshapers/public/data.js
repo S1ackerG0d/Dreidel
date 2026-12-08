@@ -225,17 +225,20 @@
   ];
   const MANA_ACTION = Object.fromEntries(MANA_ACTIONS.map((a) => [a.id, a]));
 
-  // Boons: taken when passing, give income next round (and sometimes more).
+  // Boons: taken when passing and applied to the following round (the starting
+  // boon applies to round 1). `gain` is paid at once when the boon is taken;
+  // Sailing and special actions work during the following round; `pass` points
+  // are scored when passing at the end of it.
   const BOONS = [
-    { id: 'b1', income: { sages: 1 }, text: '+1 Sage income' },
-    { id: 'b2', income: { workers: 1, mana: 3 }, text: '+1 Worker, +3 mana income' },
-    { id: 'b3', income: { coins: 6 }, text: '+6 Coins income' },
-    { id: 'b4', income: { mana: 3 }, sailing: 1, text: '+3 mana income; Sailing +1 this round' },
-    { id: 'b5', income: { coins: 2 }, action: 'shovel', text: '+2 Coins income; special action: 1 free shovel' },
-    { id: 'b6', income: { coins: 4 }, action: 'spirit', text: '+4 Coins income; special action: +1 on a Spirit track' },
-    { id: 'b7', income: { coins: 2 }, pass: 'cottage', text: '+2 Coins income; on passing, 1 point per Cottage' },
-    { id: 'b8', income: { workers: 1 }, pass: 'market', text: '+1 Worker income; on passing, 2 points per Market' },
-    { id: 'b9', income: { workers: 2 }, pass: 'great', text: '+2 Workers income; on passing, 4 points each for your Citadel and Oracle' },
+    { id: 'b1', gain: { sages: 1 }, text: '+1 Sage' },
+    { id: 'b2', gain: { workers: 1, mana: 3 }, text: '+1 Worker, +3 mana' },
+    { id: 'b3', gain: { coins: 6 }, text: '+6 Coins' },
+    { id: 'b4', gain: { mana: 3 }, sailing: 1, text: '+3 mana; Sailing +1 next round' },
+    { id: 'b5', gain: { coins: 2 }, action: 'shovel', text: '+2 Coins; special action: 1 free shovel' },
+    { id: 'b6', gain: { coins: 4 }, action: 'spirit', text: '+4 Coins; special action: +1 on a Spirit track' },
+    { id: 'b7', gain: { coins: 2 }, pass: 'cottage', text: '+2 Coins; on passing, 1 point per Cottage' },
+    { id: 'b8', gain: { workers: 1 }, pass: 'market', text: '+1 Worker; on passing, 2 points per Market' },
+    { id: 'b9', gain: { workers: 2 }, pass: 'great', text: '+2 Workers; on passing, 4 points each for your Citadel and Oracle' },
   ];
   const BOON = Object.fromEntries(BOONS.map((b) => [b.id, b]));
 
@@ -289,18 +292,20 @@
 
   // ---------------------------------------------------------------------------
   // Map: 9 rows of pointy-top hexes, alternately 13 and 12 wide (odd rows are
-  // shifted half a hex right). '~' is river, '.' is land (terrain rolled per game).
+  // shifted half a hex right). The board is fixed: '~' is river and every other
+  // letter is a land space's starting terrain (see MAP_KEY), 11 of each type.
   // ---------------------------------------------------------------------------
+  const MAP_KEY = { m: 'meadow', b: 'bog', t: 'tarn', w: 'woodland', c: 'crag', a: 'cinder', d: 'dune' };
   const MAP_ROWS = [
-    '..~..~....~..',
-    '.~...~....~.',
-    '..~...~....~.',
-    '~~...~~...~.',
-    '..~~.~.~~.~~~',
-    '...~~...~~..',
-    '...~.~..~....',
-    '.~~..~..~~..',
-    '.~........~..',
+    'mcwtdambawtab',
+    'd~~mb~~db~~d',
+    '~~b~c~w~w~c~~',
+    'wtd~~at~a~am',
+    'bmatbmcd~~wbt',
+    'cw~~dw~~~mcm',
+    '~~~c~a~w~dbtd',
+    'dtm~~~tb~cmc',
+    'abctawdmc~twa',
   ];
   const HEX_R = 30;
 
@@ -311,7 +316,7 @@
     MAP_ROWS.forEach((row, r) => {
       [...row].forEach((ch, c) => {
         const h = {
-          id: hexes.length, r, c, river: ch === '~',
+          id: hexes.length, r, c, river: ch === '~', terrain: MAP_KEY[ch] || null,
           x: Math.round((w * (c + (r % 2 ? 0.5 : 0)) + w / 2 + 6) * 10) / 10,
           y: Math.round((HEX_R * 1.5 * r + HEX_R + 6) * 10) / 10,
           nb: [],
@@ -382,7 +387,7 @@
     FACTIONS, FACTION_IDS, shovelsNeeded, skipRange, skipCost, SKIP_VP, MANA_ACTIONS, MANA_ACTION,
     BOONS, BOON, BLESSINGS, BLESSING, GOALS, GOAL, CHARTERS, CHARTER,
     TOWN_SIZE, TOWN_POWER, START_VP, ROUNDS, MAX_SAGES, BRIDGES,
-    MAP_ROWS, buildTopology,
+    MAP_KEY, MAP_ROWS, buildTopology,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = RS;
   else root.RS = RS;
