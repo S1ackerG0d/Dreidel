@@ -134,6 +134,7 @@ sudo firewall-cmd --add-port=4000/tcp   # Fedora/RHEL (firewalld)
 | 🚢 Battleship — two-player naval duel | `/battleship/` | 2 | [`battleship/README.md`](battleship/README.md) |
 | 🎯 Wavelength — the psychic clue wheel | `/wavelength/` | 2–12 | [`wavelength/README.md`](wavelength/README.md) |
 | 🤥 Liar's Dice — bluff about the dice under everyone's cups, with Wild Ones and Spot On toggles | `/liarsdice/` | 2–12 | [`liarsdice/README.md`](liarsdice/README.md) |
+| 🌄 Wildshapers — original hex-terraforming strategy: reshape the land, build up, chase the Omens | `/wildshapers/` | 2–5 | [`wildshapers/README.md`](wildshapers/README.md) |
 | 🔫 Mafia — the app is the moderator (talk happens on Discord) | `/mafia/` | 7 | [`mafia/README.md`](mafia/README.md) |
 
 ## How it fits together

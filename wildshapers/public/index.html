@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wildshapers — LAN edition</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a href="/" class="lan-menu-link" style="position:fixed;top:8px;left:8px;z-index:1000;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font:600 13px/1.2 system-ui,sans-serif;text-decoration:none;">← All games</a>
+  <div id="app">
+    <aside id="sidebar">
+      <h1>🌄 Wildshapers</h1>
+      <div id="connection" class="status offline">Connecting…</div>
+      <div id="round"></div>
+      <div id="hint"></div>
+      <div id="error"></div>
+      <div id="players"></div>
+      <section id="actions" class="hidden">
+        <h2>Study Lore <small>(costs insight, takes your turn)</small></h2>
+        <div id="lore"></div>
+        <h2>Trade <small>(free, any number)</small></h2>
+        <div id="trades"></div>
+        <button id="btn-pass" class="secondary">Pass for this round</button>
+      </section>
+      <section>
+        <h2>Omens</h2>
+        <ol id="omens"></ol>
+      </section>
+      <details id="rules-box">
+        <summary>Rules summary</summary>
+        <div id="rules"></div>
+      </details>
+      <h2>Log</h2>
+      <div id="log"></div>
+      <button id="btn-new" class="secondary hidden">Back to lobby</button>
+    </aside>
+    <main id="board-wrap">
+      <svg id="board" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="legend"></div>
+      <div id="menu" class="hidden"></div>
+    </main>
+  </div>
+
+  <div id="join" class="overlay hidden">
+    <div class="dialog">
+      <h1>🌄 Wildshapers</h1>
+      <p class="subtitle">Reshape a river valley for your people, build it up,
+        and chase the Omens. 2–5 players on the same network.</p>
+      <label for="name-input">Your name</label>
+      <input id="name-input" type="text" maxlength="16" autocomplete="off" autofocus>
+      <button id="join-btn">Join the table</button>
+      <div id="join-error" class="error-text"></div>
+    </div>
+  </div>
+
+  <div id="lobby" class="overlay hidden">
+    <div class="dialog wide">
+      <h1>Lobby</h1>
+      <p class="subtitle">Friends join at <strong id="lobby-share"></strong></p>
+      <div id="lobby-players"></div>
+      <h2>Choose your people</h2>
+      <p class="subtitle">Unclaimed players get a random one at the start.</p>
+      <div id="peoples"></div>
+      <div id="lobby-wait" class="subtitle"></div>
+      <button id="lobby-start" class="hidden">Start game</button>
+    </div>
+  </div>
+
+  <div id="gameover" class="overlay hidden">
+    <div class="dialog">
+      <h1>Final scores</h1>
+      <div id="final-standings"></div>
+      <div id="gameover-wait" class="subtitle"></div>
+      <button id="btn-view-board" class="secondary">View the board</button>
+      <button id="btn-again" class="hidden">Back to lobby</button>
+    </div>
+  </div>
+
+  <script src="/hub.js"></script>
+  <script src="client.js"></script>
+</body>
+</html>
