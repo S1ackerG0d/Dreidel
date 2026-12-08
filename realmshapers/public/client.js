@@ -524,12 +524,11 @@ function manaHtml(m) {
   return `<span class="pools"><span class="pool">I <b>${m[0]}</b></span><span class="pool">II <b>${m[1]}</b></span><span class="pool p3">III <b>${m[2]}</b></span></span>`;
 }
 
-// Next round's income. Until you pass, your current boon doesn't count: it goes
-// back when you pass, and the one you take then is added.
+// Next round's income (boons pay out when taken, so they aren't part of it).
 function incomeText(p) {
   const inc = p.income;
   if (!inc) return 'No more income (last round)';
-  return `Next income: ${inc.workers}👷 ${inc.coins}🪙 ${inc.sages}🧙 ${inc.mana} mana${p.passed ? '' : ' + the boon you take when you pass'}`;
+  return `Next income: ${inc.workers}👷 ${inc.coins}🪙 ${inc.sages}🧙 ${inc.mana} mana`;
 }
 
 function renderMe() {

@@ -171,24 +171,22 @@ function addIncome(total, r) {
   for (const k of ['workers', 'coins', 'sages', 'mana']) total[k] += r[k] || 0;
 }
 
-function income(p, withBoon = true) {
+function income(p) {
   const f = fac(p);
   const t = { workers: 0, coins: 0, sages: 0, mana: 0 };
   t.workers += 1 + Math.min(p.built.cottage, 7);
   for (let i = 0; i < p.built.market; i++) addIncome(t, RS.MARKET_INCOME[i]);
   t.sages += p.built.shrine + p.built.oracle;
   if (p.built.citadel) addIncome(t, f.citadelIncome);
-  if (withBoon && p.boon) addIncome(t, RS.BOON[p.boon].income);
   for (const b of p.blessings) if (RS.BLESSING[b].income) addIncome(t, RS.BLESSING[b].income);
   return t;
 }
 
 // What a player will collect at the start of the next round, or null in the
-// last round. The boon held during a round goes back when passing, so it only
-// counts once the player has passed and taken next round's boon.
+// last round. Boons pay out when taken, so they are never part of income.
 function nextIncome(p) {
   if (game.round >= RS.ROUNDS) return null;
-  return income(p, game.passed.includes(p.id));
+  return income(p);
 }
 
 // ---------------------------------------------------------------------------
@@ -389,6 +387,7 @@ function takeBoon(p, boonId) {
   const [b] = game.boons.splice(idx, 1);
   p.boon = b.id;
   if (b.coins) p.coins += b.coins;
+  grant(p, RS.BOON[b.id].gain); // paid at once, not as income
   return { coins: b.coins };
 }
 

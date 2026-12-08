@@ -76,8 +76,8 @@ check(RS.BLESSINGS.reduce((s, b) => s + b.copies, 0) === 28, '28 blessing tiles'
   placeAll();
   check(game().phase === 'play' && game().round === 1, 'round 1 begins after boons');
   const pa = P(a);
-  // Income: 3 workers start + (1 base + 2 cottages) = 6 (+ boon workers)
-  const boonW = (RS.BOON[pa.boon].income.workers || 0);
+  // 3 workers start + income (1 base + 2 cottages) = 6, plus any Workers the starting boon paid
+  const boonW = (RS.BOON[pa.boon].gain.workers || 0);
   check(pa.workers === 3 + 3 + boonW, 'round-1 income includes cottages and base worker');
 
   check(pa.mana.reduce((s, x) => s + x, 0) === 12, 'mana totals 12 at start');
@@ -235,20 +235,21 @@ function landChain(len) {
 }
 
 {
-  // Next income leaves out the boon you hold until you pass and take next round's.
+  // Boons pay out at once when taken and are never part of income.
   const [a, b] = newTable(['Ann', 'Bob'], ['hearthfolk', 'mirewardens']);
   placeAll();
   const g = game();
   const pa = P(a);
-  g.boons = [{ id: 'b3', coins: 0 }, { id: 'b2', coins: 0 }];
-  pa.boon = 'b3'; P(b).boon = 'b9';
-  check(srv.nextIncome(pa).coins === 0, 'the +6 Coins boon you hold is not in next income');
-  pa.boon = 'b1';
-  check(srv.nextIncome(pa).sages === 0, 'the +1 Sage boon you hold is not in next income');
+  g.boons = [{ id: 'b3', coins: 2 }, { id: 'b2', coins: 0 }];
+  pa.boon = 'b1'; P(b).boon = 'b9';
+  const inc = srv.nextIncome(pa);
+  check(inc.sages === 0 && inc.coins === 0, 'the boon you hold is not in next income');
   giveTurn(a);
+  const coins = pa.coins;
   check(ok(act({ type: 'pass', playerId: a, boon: 'b3' })), 'pass and take the +6 Coins boon');
-  check(srv.nextIncome(pa).coins === 6, 'the boon taken on passing is in next income');
-  g.round = RS.ROUNDS;
+  check(pa.coins === coins + 6 + 2, 'the +6 Coins (and the Coins piled on it) are paid at once');
+  check(srv.nextIncome(pa).coins === 0, 'the new boon is not in next income either');
+  game().round = RS.ROUNDS;
   check(srv.nextIncome(pa) === null, 'no next income in the last round');
 }
 

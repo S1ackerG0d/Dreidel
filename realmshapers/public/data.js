@@ -225,17 +225,19 @@
   ];
   const MANA_ACTION = Object.fromEntries(MANA_ACTIONS.map((a) => [a.id, a]));
 
-  // Boons: taken when passing, give income next round (and sometimes more).
+  // Boons: one at the start, then a new one each time you pass. `gain` is paid
+  // at once when you take the boon. Sailing and special actions last while you
+  // hold it; `pass` points are scored when you pass with it.
   const BOONS = [
-    { id: 'b1', income: { sages: 1 }, text: '+1 Sage income' },
-    { id: 'b2', income: { workers: 1, mana: 3 }, text: '+1 Worker, +3 mana income' },
-    { id: 'b3', income: { coins: 6 }, text: '+6 Coins income' },
-    { id: 'b4', income: { mana: 3 }, sailing: 1, text: '+3 mana income; Sailing +1 this round' },
-    { id: 'b5', income: { coins: 2 }, action: 'shovel', text: '+2 Coins income; special action: 1 free shovel' },
-    { id: 'b6', income: { coins: 4 }, action: 'spirit', text: '+4 Coins income; special action: +1 on a Spirit track' },
-    { id: 'b7', income: { coins: 2 }, pass: 'cottage', text: '+2 Coins income; on passing, 1 point per Cottage' },
-    { id: 'b8', income: { workers: 1 }, pass: 'market', text: '+1 Worker income; on passing, 2 points per Market' },
-    { id: 'b9', income: { workers: 2 }, pass: 'great', text: '+2 Workers income; on passing, 4 points each for your Citadel and Oracle' },
+    { id: 'b1', gain: { sages: 1 }, text: '+1 Sage' },
+    { id: 'b2', gain: { workers: 1, mana: 3 }, text: '+1 Worker, +3 mana' },
+    { id: 'b3', gain: { coins: 6 }, text: '+6 Coins' },
+    { id: 'b4', gain: { mana: 3 }, sailing: 1, text: '+3 mana; Sailing +1 while you hold it' },
+    { id: 'b5', gain: { coins: 2 }, action: 'shovel', text: '+2 Coins; special action: 1 free shovel' },
+    { id: 'b6', gain: { coins: 4 }, action: 'spirit', text: '+4 Coins; special action: +1 on a Spirit track' },
+    { id: 'b7', gain: { coins: 2 }, pass: 'cottage', text: '+2 Coins; on passing, 1 point per Cottage' },
+    { id: 'b8', gain: { workers: 1 }, pass: 'market', text: '+1 Worker; on passing, 2 points per Market' },
+    { id: 'b9', gain: { workers: 2 }, pass: 'great', text: '+2 Workers; on passing, 4 points each for your Citadel and Oracle' },
   ];
   const BOON = Object.fromEntries(BOONS.map((b) => [b.id, b]));
 
