@@ -26,7 +26,8 @@ function newTable(names, factions) {
   const ids = names.map((n) => act({ type: 'join', name: n }).json.playerId);
   check(ok(act({ type: 'start', playerId: ids[0] })), 'admin starts the game');
   ids.forEach((id, i) => {
-    const f = factions ? factions[i] : RS.FACTION_IDS.find((x) => !game().players.some((p) => p.faction === x));
+    const homes = game().players.filter((p) => p.faction).map((p) => RS.FACTIONS[p.faction].home);
+    const f = factions ? factions[i] : pick(RS.FACTION_IDS.filter((x) => !homes.includes(RS.FACTIONS[x].home)));
     check(ok(act({ type: 'chooseFaction', playerId: id, faction: f })), `chooses ${f}`);
   });
   return ids;
@@ -54,8 +55,10 @@ check(TOPO.land.length === 77, '77 land spaces (11 per terrain)');
 check(TOPO.bridges.length > 20, 'plenty of bridge spots');
 check(RS.terraformSteps('meadow', 'dune') === 1, 'terrain cycle wraps around');
 check(RS.terraformSteps('meadow', 'woodland') === 3, 'opposite terrains are 3 shovels apart');
-check(RS.FACTION_IDS.length === 7, 'seven factions');
-check(new Set(RS.FACTION_IDS.map((f) => RS.FACTIONS[f].home)).size === 7, 'one faction per terrain');
+check(RS.FACTION_IDS.length === 14, 'fourteen factions');
+check(RS.TERRAIN_IDS.every((t) => RS.FACTION_IDS.filter((f) => RS.FACTIONS[f].home === t).length === 2), 'two factions per terrain');
+check(RS.shovelsNeeded('ashtitans', 'dune', 'cinder') === 2 && RS.shovelsNeeded('ashtitans', 'woodland', 'cinder') === 2, 'Ashtitans always need 2 shovels to Cinder');
+check(RS.shovelsNeeded('ashtitans', 'dune', 'meadow') === 1, 'Ashtitans transform to other terrains normally');
 check(RS.BLESSINGS.reduce((s, b) => s + b.copies, 0) === 28, '28 blessing tiles');
 
 // ---------------------------------------------------------------------------
@@ -102,7 +105,7 @@ check(RS.BLESSINGS.reduce((s, b) => s + b.copies, 0) === 28, '28 blessing tiles'
 
 // Spirit tracks: thresholds, key needed for 10.
 {
-  const [a, b] = newTable(['Cat', 'Dan'], ['emberkin', 'tidecallers']);
+  const [a, b] = newTable(['Cat', 'Dan'], ['chanters', 'tidecallers']);
   placeAll();
   const cur = game().order[game().turn];
   const p = P(cur);
@@ -119,7 +122,7 @@ check(RS.BLESSINGS.reduce((s, b) => s + b.copies, 0) === 28, '28 blessing tiles'
 
 // Building, leech and market discount.
 {
-  const [a, b] = newTable(['Eve', 'Fay'], ['sandriders', 'hearthfolk']);
+  const [a, b] = newTable(['Eve', 'Fay'], ['skyweavers', 'hearthfolk']);
   // Hand-place structures for a controlled test.
   const g = game();
   g.phase = 'placement';
@@ -157,6 +160,283 @@ check(RS.BLESSINGS.reduce((s, b) => s + b.copies, 0) === 28, '28 blessing tiles'
   check(g.order[g.turn] === a, 'turn moves on after the offer is answered');
 }
 
+
+// ---------------------------------------------------------------------------
+// 2b. Faction abilities
+// ---------------------------------------------------------------------------
+// Put a game into round 1 with hand-placed Cottages. layout: { pid: [hex...] }.
+function handSetup(ids, layout) {
+  const g = game();
+  for (const pid of ids) {
+    for (const h of layout[pid]) {
+      g.terrain[h] = RS.FACTIONS[P(pid).faction].home;
+      g.buildings[h] = { owner: pid, type: 'cottage' };
+      P(pid).built.cottage++;
+    }
+  }
+  g.phase = 'boons';
+  g.setupOrder = ids.slice().reverse();
+  placeAll();
+  check(g.phase === 'play', 'hand setup reaches play');
+  return g;
+}
+const landNb = (h) => TOPO.hexes[h].nb.filter((n) => !TOPO.hexes[n].river);
+function giveTurn(pid) { const g = game(); g.pending = []; g.turn = g.order.indexOf(pid); }
+// A land space with a run of land neighbours: h0 - h1 - h2 in a line-ish chain.
+function landChain(len) {
+  for (const start of TOPO.land) {
+    const chain = [start];
+    while (chain.length < len) {
+      const last = chain[chain.length - 1];
+      const next = landNb(last).find((n) => !chain.includes(n) && chain.every((c) => c === last || !TOPO.hexes[c].nb.includes(n)));
+      if (next === undefined) break;
+      chain.push(next);
+    }
+    if (chain.length === len) return chain;
+  }
+  return null;
+}
+
+{
+  // One player per home terrain; placement order with 3- and 1-cottage peoples.
+  srv.terminate();
+  const ids = ['Ann', 'Bob', 'Cat', 'Dan'].map((n) => act({ type: 'join', name: n }).json.playerId);
+  act({ type: 'start', playerId: ids[0] });
+  check(ok(act({ type: 'chooseFaction', playerId: ids[0], faction: 'riftmages' })), 'Riftmages chosen');
+  check(!ok(act({ type: 'chooseFaction', playerId: ids[1], faction: 'ashtitans' })), 'second Cinder people refused');
+  check(ok(act({ type: 'chooseFaction', playerId: ids[1], faction: 'sandriders' })), 'Sandriders chosen');
+  check(ok(act({ type: 'chooseFaction', playerId: ids[2], faction: 'hearthfolk' })), 'Hearthfolk chosen');
+  check(ok(act({ type: 'chooseFaction', playerId: ids[3], faction: 'mirewardens' })), 'Mirewardens chosen');
+  const [r, sr, hf, mw] = ids;
+  check(JSON.stringify(game().setupOrder) === JSON.stringify([sr, hf, mw, mw, hf, sr, sr, r]), 'Sandriders place a third Cottage, then Riftmages their only one');
+  placeAll();
+  check(P(r).built.cottage === 1 && P(sr).built.cottage === 3 && P(hf).built.cottage === 2, 'starting Cottage counts');
+  check(P(mw).sages >= 1, 'Mirewardens start with a Sage');
+}
+
+{
+  // Random deal never puts two peoples on one terrain.
+  let clash = false;
+  for (let i = 0; i < 30; i++) {
+    srv.terminate();
+    const ids = ['Ann', 'Bob', 'Cat', 'Dan', 'Eve'].map((n) => act({ type: 'join', name: n }).json.playerId);
+    act({ type: 'setRandom', playerId: ids[0], on: true });
+    act({ type: 'start', playerId: ids[0] });
+    const homes = game().players.map((p) => RS.FACTIONS[p.faction].home);
+    if (new Set(homes).size !== homes.length) clash = true;
+  }
+  check(!clash, 'random deal gives every player a different terrain');
+}
+
+{
+  // Ashtitans: always 2 shovels to Cinder. Mirewardens: Sages, +2 points a step.
+  const [a, b] = newTable(['Ann', 'Bob'], ['ashtitans', 'mirewardens']);
+  const chain = landChain(3);
+  const far = TOPO.land.filter((h) => !chain.some((c) => c === h || TOPO.hexes[c].nb.includes(h)));
+  const g = handSetup([a, b], { [a]: [chain[0], far[0]], [b]: [far[10], far[20]] });
+  g.terrain[chain[1]] = 'dune'; // 1 step from Cinder normally
+  giveTurn(a);
+  const pa = P(a);
+  pa.workers = 20; pa.coins = 20;
+  check(ok(act({ type: 'transform', playerId: a, hex: chain[1], target: 'cinder', build: false })), 'Ashtitans transform');
+  check(pa.workers === 20 - 2 * 3, 'Ashtitans paid for 2 shovels on a 1-step change');
+
+  giveTurn(b);
+  const pb = P(b);
+  const spot = landNb(far[10]).find((n) => !g.buildings[n]);
+  g.terrain[spot] = 'woodland'; // 2 steps from Bog
+  pb.sages = 1; pb.workers = 10;
+  check(!ok(act({ type: 'transform', playerId: b, hex: spot, target: 'bog', build: false })), 'Mirewardens need a Sage per step');
+  pb.sages = 2;
+  const vp = pb.vp;
+  check(ok(act({ type: 'transform', playerId: b, hex: spot, target: 'bog', build: false })), 'Mirewardens transform with Sages');
+  check(pb.sages === 0 && pb.workers === 10 && pb.vp === vp + 4, 'paid 2 Sages and scored 4 points');
+  check(!ok(act({ type: 'digging', playerId: b })), 'Mirewardens cannot improve Digging');
+}
+
+{
+  // Deepdelvers tunnel; Hearthfolk score per shovel.
+  const [a, b] = newTable(['Ann', 'Bob'], ['deepdelvers', 'hearthfolk']);
+  const chain = landChain(3);
+  const far = TOPO.land.filter((h) => !chain.some((c) => c === h || TOPO.hexes[c].nb.includes(h) || TOPO.hexes[h].nb.some((n) => TOPO.hexes[c].nb.includes(n))));
+  const g = handSetup([a, b], { [a]: [chain[0], far[0]], [b]: [far[10], far[20]] });
+  giveTurn(a);
+  const pa = P(a);
+  check(srv.skipSet(pa).has(chain[2]), 'a space two steps away is in tunnelling reach');
+  g.terrain[chain[2]] = 'crag';
+  pa.workers = 10; pa.coins = 10;
+  const vp = pa.vp;
+  check(ok(act({ type: 'transform', playerId: a, hex: chain[2], target: 'crag', build: true })), 'Deepdelvers tunnel and build');
+  check(pa.workers === 10 - 1 - 2 && pa.vp >= vp + 4, 'tunnel costs 2 more Workers and scores 4');
+  giveTurn(a);
+  pa.sages = 3; pa.coins = 20;
+  const noSail = act({ type: 'sailing', playerId: a });
+  check(!ok(noSail) && /no Sailing/.test(noSail.json.error), 'Deepdelvers have no Sailing');
+
+  giveTurn(b);
+  const pb = P(b);
+  const spot = landNb(far[10]).find((n) => !g.buildings[n]);
+  g.terrain[spot] = 'tarn'; // 2 steps from Meadow
+  pb.workers = 10;
+  const vb = pb.vp;
+  check(ok(act({ type: 'transform', playerId: b, hex: spot, target: 'meadow', build: false })), 'Hearthfolk transform');
+  check(pb.vp === vb + 2, 'Hearthfolk score 1 point per shovel');
+}
+
+{
+  // Bridgewrights: bridge for 2 Workers, any number of times.
+  const [a, b] = newTable(['Ann', 'Bob'], ['bridgewrights', 'grovekin']);
+  const used = new Set();
+  const g = game();
+  const homesA = [];
+  for (const br of TOPO.bridges) {
+    if (homesA.length >= 2) break;
+    if (used.has(br.a) || used.has(br.b)) continue;
+    homesA.push(br.a); used.add(br.a); used.add(br.b);
+  }
+  const far = TOPO.land.filter((h) => !homesA.some((x) => x === h || TOPO.hexes[x].nb.includes(h)));
+  handSetup([a, b], { [a]: homesA, [b]: [far[30], far[40]] });
+  giveTurn(a);
+  const pa = P(a);
+  pa.workers = 10;
+  const mySpots = TOPO.bridges.filter((br) => homesA.includes(br.a) || homesA.includes(br.b));
+  check(ok(act({ type: 'wrightBridge', playerId: a, spot: mySpots[0].id })), 'Bridgewrights build a bridge for Workers');
+  check(pa.workers === 8 && g.bridges[mySpots[0].id] === a, 'paid 2 Workers');
+  giveTurn(b);
+  const nb = act({ type: 'wrightBridge', playerId: b, spot: mySpots[1].id });
+  check(!ok(nb) && /Only the Bridgewrights/.test(nb.json.error), 'others cannot build bridges with Workers');
+}
+
+{
+  // Chanters: an opponent taking mana advances them on a track of their choice.
+  const [a, b] = newTable(['Ann', 'Bob'], ['chanters', 'thornweavers']);
+  const chain = landChain(2);
+  const far = TOPO.land.filter((h) => !chain.some((c) => c === h || TOPO.hexes[c].nb.includes(h)));
+  const g = handSetup([a, b], { [a]: [chain[0], far[0]], [b]: [chain[1], far[20]] });
+  giveTurn(a);
+  const pa = P(a), pb = P(b);
+  pa.workers = 10; pa.coins = 20; pb.mana = [5, 7, 0];
+  check(ok(act({ type: 'upgrade', playerId: a, hex: chain[0], to: 'market' })), 'Chanters build next to an opponent');
+  const d = g.pending.find((x) => x.kind === 'spirit');
+  check(d && d.pid === a, 'free mana taken → Chanters choose a Spirit track');
+  const before = pa.spirit.gale;
+  check(ok(act({ type: 'pickSpirit', playerId: a, spirit: 'gale' })), 'Chanters pick a track');
+  check(pa.spirit.gale === before + 1 && !g.pending.length, 'advanced 1 on Gale');
+
+  // Thornweavers: Wild ride and +5 per town are checked by the random games; a declined offer gives nothing.
+  giveTurn(a);
+  pa.workers = 10; pa.coins = 20; pb.vp = 30;
+  g.buildings[chain[1]].type = 'market'; pb.built.cottage--; pb.built.market++;
+  check(ok(act({ type: 'upgrade', playerId: a, hex: chain[0], to: 'shrine' })), 'Chanters build again');
+  const leech = g.pending.find((x) => x.kind === 'leech');
+  check(leech && leech.pid === b, 'opponent is offered mana for points');
+  check(ok(act({ type: 'leech', playerId: b, accept: false })), 'opponent declines');
+  check(!g.pending.some((x) => x.kind === 'spirit'), 'nobody took mana → no Devotion');
+}
+
+{
+  // Riftmages: two Blessings per Shrine; the Rift gives a double turn.
+  const [a, b] = newTable(['Ann', 'Bob'], ['riftmages', 'shoalkin']);
+  const far = TOPO.land;
+  const g = handSetup([a, b], { [a]: [far[0]], [b]: [far[50], far[60]] });
+  giveTurn(a);
+  const pa = P(a);
+  g.buildings[far[0]].type = 'market'; pa.built.cottage--; pa.built.market++;
+  pa.workers = 20; pa.coins = 30;
+  check(ok(act({ type: 'upgrade', playerId: a, hex: far[0], to: 'shrine' })), 'Riftmages build a Shrine');
+  check(g.pending.filter((x) => x.kind === 'blessing' && x.pid === a).length === 2, 'two Blessings to choose');
+  check(ok(act({ type: 'pickBlessing', playerId: a, id: 'f9' })) && ok(act({ type: 'pickBlessing', playerId: a, id: 'f10' })), 'both Blessings taken');
+  check(pa.blessings.length === 2, 'Riftmages hold 2 Blessings');
+
+  // Double turn.
+  g.buildings[far[0]].type = 'citadel'; pa.built.shrine--; pa.built.citadel++;
+  giveTurn(a);
+  pa.sages = 3; pa.coins = 30;
+  check(ok(act({ type: 'special', playerId: a, which: 'citadel' })), 'Riftmages open a Rift');
+  check(g.order[g.turn] === a, 'still Riftmages’ turn after the Rift');
+  check(ok(act({ type: 'sendSage', playerId: a, spirit: 'flame', spot: 'return' })), 'first action');
+  check(g.order[g.turn] === a, 'still Riftmages’ turn after the first action');
+  check(ok(act({ type: 'sendSage', playerId: a, spirit: 'tide', spot: 'return' })), 'second action');
+  check(g.order[g.turn] === b, 'turn moves on after the second action');
+}
+
+{
+  // Hearthfolk citadel: 3 free shovels, may build once. Shoalkin: free Market.
+  const [a, b] = newTable(['Ann', 'Bob'], ['hearthfolk', 'shoalkin']);
+  const chain = landChain(3);
+  const far = TOPO.land.filter((h) => !chain.some((c) => c === h || TOPO.hexes[c].nb.includes(h)));
+  const g = handSetup([a, b], { [a]: [chain[0], far[0]], [b]: [far[30], far[40]] });
+  giveTurn(a);
+  const pa = P(a);
+  g.buildings[chain[0]].type = 'market'; pa.built.cottage--; pa.built.market++;
+  pa.workers = 20; pa.coins = 30;
+  check(ok(act({ type: 'upgrade', playerId: a, hex: chain[0], to: 'citadel' })), 'Hearthfolk build their Citadel');
+  const d = g.pending.find((x) => x.kind === 'shovels');
+  check(d && d.count === 3 && d.build, '3 free shovels with a build');
+  g.terrain[chain[1]] = 'bog'; // 1 step
+  const vp = pa.vp;
+  check(ok(act({ type: 'transform', playerId: a, hex: chain[1], target: 'meadow', source: 'pending', build: true })), 'transform and build with Citadel shovels');
+  check(g.buildings[chain[1]] && pa.vp >= vp + 1, 'Cottage built, shovel scored');
+  g.terrain[chain[2]] = 'bog';
+  check(!ok(act({ type: 'transform', playerId: a, hex: chain[2], target: 'meadow', source: 'pending', build: true })), 'only one Cottage with these shovels');
+  check(ok(act({ type: 'transform', playerId: a, hex: chain[2], target: 'meadow', source: 'pending' })), 'second space transformed');
+
+  const pb = P(b);
+  g.buildings[far[30]].type = 'citadel'; pb.built.cottage--; pb.built.citadel++;
+  giveTurn(b);
+  const coins = pb.coins;
+  check(ok(act({ type: 'special', playerId: b, which: 'citadel', hex: far[40] })), 'Shoalkin Bustle');
+  check(g.buildings[far[40]].type === 'market' && pb.coins === coins, 'free Market');
+}
+
+{
+  // Mirebrewers trade points and Coins.
+  const [a, b] = newTable(['Ann', 'Bob'], ['mirebrewers', 'tidecallers']);
+  placeAll();
+  const g = game();
+  const cur = g.order[g.turn];
+  const p = P(cur);
+  if (p.faction === 'mirebrewers') {
+    const vp = p.vp, c = p.coins;
+    check(ok(act({ type: 'convert', playerId: cur, kind: 'vp2coin' })), 'point → Coin');
+    check(ok(act({ type: 'convert', playerId: cur, kind: 'coins2vp' })), '2 Coins → point');
+    check(p.vp === vp && p.coins === c - 1, 'trades applied');
+  } else {
+    check(!ok(act({ type: 'convert', playerId: cur, kind: 'vp2coin' })), 'others cannot trade points');
+  }
+}
+
+{
+  // Tidecallers found a Town across one river space.
+  const [a, b] = newTable(['Ann', 'Bob'], ['tidecallers', 'grovekin']);
+  // Find a river hex with land neighbours on two sides that are not adjacent.
+  let found = null;
+  for (const r of TOPO.hexes.filter((h) => h.river)) {
+    const land = r.nb.filter((n) => !TOPO.hexes[n].river);
+    for (const x of land) for (const y of land) {
+      if (x < y && !TOPO.hexes[x].nb.includes(y)) {
+        const xs = landNb(x).filter((n) => !TOPO.hexes[n].nb.includes(y) && n !== y && !landNb(y).includes(n));
+        const ys = landNb(y).filter((n) => !TOPO.hexes[n].nb.includes(x) && n !== x && !xs.includes(n) && !xs.some((m) => TOPO.hexes[m].nb.includes(n)));
+        if (xs.length && ys.length && !found) found = { r: r.id, x, y, x2: xs[0], y2: ys[0] };
+      }
+    }
+  }
+  check(!!found, 'found a river to cross');
+  if (found) {
+    const far = TOPO.land.filter((h) => ![found.x, found.y, found.x2, found.y2].some((c) => c === h || TOPO.hexes[c].nb.includes(h)));
+    const g = handSetup([a, b], { [a]: [found.x, found.x2, found.y, found.y2], [b]: [far[0], far[5]] });
+    const pa = P(a);
+    // Two groups of 2: values 1+1 each. Make them Markets → 2+2+2+1 = 7 needs 4 structures.
+    for (const h of [found.x, found.x2, found.y]) { g.buildings[h].type = 'market'; pa.built.cottage--; pa.built.market++; }
+    pa.built.cottage--; delete g.buildings[found.y2];
+    giveTurn(a);
+    pa.workers = 10; pa.coins = 10;
+    g.terrain[found.y2] = 'tarn';
+    check(ok(act({ type: 'transform', playerId: a, hex: found.y2, target: 'tarn', build: true })), 'Tidecallers build the fourth structure');
+    check(pa.towns === 1 && g.riverTowns[found.r] === a, 'Town founded across the river');
+  }
+}
+
 // ---------------------------------------------------------------------------
 // 3. Random full games
 // ---------------------------------------------------------------------------
@@ -189,8 +469,11 @@ function candidateActions(p) {
     out.push({ type: 'special', which: 'citadel', spirit: s });
   }
   out.push({ type: 'special', which: 'citadel' });
-  for (const spot of TOPO.bridges.map((b) => b.id)) out.push({ type: 'special', which: 'citadel', spot });
+  for (const spot of TOPO.bridges.map((b) => b.id)) out.push({ type: 'wrightBridge', spot });
   for (const h of TOPO.land) if (g.terrain[h] === 'woodland') out.push({ type: 'special', which: 'citadel', hex: h });
+  for (const [h, b] of Object.entries(g.buildings)) if (b.owner === p.id && b.type === 'cottage') out.push({ type: 'special', which: 'citadel', hex: +h });
+  for (const h of srv.skipSet(p)) if (!g.buildings[h]) out.push({ type: 'transform', hex: h, target: home, build: true });
+  for (const h of TOPO.land) if (!g.buildings[h]) out.push({ type: 'special', which: 'citadel', hex: h, build: true });
   return out;
 }
 
@@ -236,10 +519,19 @@ function resolvePending() {
     } else if (item.kind === 'shovels') {
       const reach = [...srv.reachSet(p)].filter((h) => !g.buildings[h]);
       const home = RS.FACTIONS[p.faction].home;
-      const tries = reach.filter((h) => RS.terraformSteps(g.terrain[h], home) <= item.count && g.terrain[h] !== home);
-      out = tries.length && Math.random() < 0.8
-        ? act({ type: 'transform', playerId: p.id, hex: pick(tries), target: home, source: 'pending' })
+      const tries2 = reach.filter((h) => RS.shovelsNeeded(p.faction, g.terrain[h], home) <= item.count && g.terrain[h] !== home);
+      out = tries2.length && Math.random() < 0.8
+        ? act({ type: 'transform', playerId: p.id, hex: pick(tries2), target: home, source: 'pending', build: !!item.build && Math.random() < 0.5 })
         : act({ type: 'skipShovels', playerId: p.id });
+      if (!ok(out) && item.build) out = act({ type: 'transform', playerId: p.id, hex: pick(tries2), target: home, source: 'pending' });
+      if (!ok(out)) out = act({ type: 'skipShovels', playerId: p.id });
+    } else if (item.kind === 'spirit') {
+      const opts = RS.SPIRIT_IDS.filter((s) => p.spirit[s] < 9);
+      out = act({ type: 'pickSpirit', playerId: p.id, spirit: pick(opts.length ? opts : RS.SPIRIT_IDS) });
+      if (!ok(out)) for (const s of RS.SPIRIT_IDS) { out = act({ type: 'pickSpirit', playerId: p.id, spirit: s }); if (ok(out)) break; }
+    } else if (item.kind === 'ordain') {
+      out = act({ type: 'ordain', playerId: p.id, n: 0 });
+      for (let n = item.max; n > 0; n--) { const o = act({ type: 'ordain', playerId: p.id, n }); if (ok(o)) { out = o; break; } }
     }
     if (!ok(out)) { check(false, `pending ${item.kind} could not be resolved: ${out.json.error}`); return false; }
   }
@@ -260,7 +552,7 @@ function randomGame(n) {
     const pid = g.order[g.turn];
     const p = P(pid);
     // Sometimes convert first.
-    if (Math.random() < 0.2) act({ type: 'convert', playerId: pid, kind: pick(['mana2coin', 'mana2worker', 'burn', 'mana2sage']) });
+    if (Math.random() < 0.2) act({ type: 'convert', playerId: pid, kind: pick(['mana2coin', 'mana2worker', 'burn', 'mana2sage', 'vp2coin', 'coins2vp']) });
     const cands = candidateActions(p).sort(() => Math.random() - 0.5);
     // Prefer acting; pass with some probability, more as resources dwindle.
     let done = false;
@@ -285,10 +577,12 @@ function randomGame(n) {
 
 const allCounts = {};
 const seen = { town: 0, blessing: 0, endShovels: 0, track10: 0, bridges: 0 };
-for (let i = 0; i < 40; i++) {
+const factionsSeen = new Set();
+for (let i = 0; i < 60; i++) {
   const c = randomGame(2 + (i % 4));
   if (c) for (const k of Object.keys(c)) allCounts[k] = (allCounts[k] || 0) + c[k];
   const g = game();
+  g.players.forEach((p) => factionsSeen.add(p.faction));
   seen.town += g.players.reduce((s, p) => s + p.towns, 0);
   seen.blessing += g.players.reduce((s, p) => s + p.blessings.length, 0);
   seen.track10 += g.players.reduce((s, p) => s + RS.SPIRIT_IDS.filter((x) => p.spirit[x] === 10).length, 0);
@@ -296,7 +590,8 @@ for (let i = 0; i < 40; i++) {
   seen.endShovels += g.log.filter((l) => /free shovel/.test(l.message)).length;
 }
 console.log('action types exercised:', Object.keys(allCounts).sort().join(', '));
-console.log('across 40 games:', JSON.stringify(seen));
+console.log('across 60 games:', JSON.stringify(seen));
+check(factionsSeen.size === RS.FACTION_IDS.length, `every faction played in the random games (${factionsSeen.size})`);
 check(seen.town > 0 && seen.blessing > 0 && seen.bridges > 0, 'random games found towns, took blessings and built bridges');
 
 console.log(`\n${passes} passed, ${failures} failed`);

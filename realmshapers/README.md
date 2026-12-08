@@ -1,16 +1,18 @@
 # 🌋 Realmshapers
 
 A terraforming and engine-building game for **2–5 players**, played over six
-rounds. Each player leads a people tied to one home terrain. You reshape the
+rounds. Each player leads one of 14 peoples, two for each home terrain. You reshape the
 river valley to suit them, build and upgrade structures, cycle mana through
 three pools and climb four Spirit tracks. Most points at the end wins.
 
 ## Setup
 
 1. The admin starts the game, optionally with **Deal factions at random**.
-   Otherwise players pick a people in seat order.
+   Otherwise players pick a people in seat order. Only one people per home
+   terrain can be in a game.
 2. In seat order and then back again, everyone places **two starting
-   Cottages** on their home terrain.
+   Cottages** on their home terrain. The Sandriders then place a third, and
+   the Riftmages place their only one last.
 3. In reverse seat order, everyone takes a starting **boon**.
    There are players + 3 boons on offer.
 
@@ -84,13 +86,24 @@ Ties split the points, rounded down.
 
 | People | Home | Ability | Citadel |
 |---|---|---|---|
-| Hearthfolk | Meadow | +1 point per Cottage built | Harvest: +2 Workers once per round |
-| Mirewardens | Bog | Taking mana from neighbours never costs points | Gain 2 Sages at once |
-| Tidecallers | Tarn | Start at Sailing 1; Sailing goes up to 5 | Tidebridge: a free bridge once per round |
-| Grovekin | Woodland | A Town needs only 3 structures | Rootwalk: build a Cottage on any empty Woodland once per round |
-| Deepdelvers | Crag | Start at Digging 1 | Delve: transform with 2 free shovels once per round |
-| Emberkin | Cinder | +2 points per Shrine or Oracle built | Kindle: +2 on a Spirit track once per round |
-| Sandriders | Dune | Markets always cost 3 Coins | Dust storm: turn a neighbouring space into Dune for free (and build there) once per round |
+| Hearthfolk | Meadow | +1 point for every shovel used | 3 free shovels at once; may build a Cottage on one of those spaces |
+| Chanters | Meadow | When an opponent takes mana from your building, +1 on a Spirit track of your choice (once per building) | +7 points at once |
+| Mirebrewers | Bog | Trade 1 point → 1 Coin or 2 Coins → 1 point, any number of times on your turn | +12 mana at once; then +2 mana per shovel used |
+| Mirewardens | Bog | Transform with Sages instead of Workers (1 per step, +2 points per step); no Digging upgrades; start with 1 Sage | Trade up to 3 Workers for Sages at once |
+| Tidecallers | Tarn | A Town may join structures across one river space; Sailing starts at 1, max 5 | +1 Sailing for free at once |
+| Shoalkin | Tarn | +3 Workers per Town founded | Bustle: upgrade a Cottage to a Market for free once per round |
+| Grovekin | Woodland | — | A Blessing at once; +2 on a Spirit track once per round |
+| Thornweavers | Woodland | +5 points per Town founded | Wild ride: a free Cottage on any empty Woodland once per round |
+| Bridgewrights | Crag | Build a Bridge for 2 Workers as an action, any number of times | On passing, +3 points per Bridge joining two of your structures |
+| Deepdelvers | Crag | Tunnel one space further for 2 more Workers (+4 points); tunnel reach counts for the network; no Sailing | Tunnelling costs 1 Worker |
+| Riftmages | Cinder | One starting Cottage, placed last (start with 4 Workers); 2 Blessings per Shrine/Oracle | Rift: a double turn once per round |
+| Ashtitans | Cinder | Turning a space into Cinder always takes exactly 2 shovels (a lone free shovel is lost) | Stomp: 2 free shovels to Cinder (and build) once per round |
+| Skyweavers | Dune | Ride one space further for 1 more Sage (+4 points); ride reach counts for the network | Rides may cross 2 spaces |
+| Sandriders | Dune | 3 starting Cottages | Dust storm: turn a neighbouring space into Dune for free (and build) once per round |
+
+Unless the table says otherwise, every people starts with 3 Workers, 15 Coins, 12 mana (5 in pool I, 7 in
+pool II) and a few steps on the Spirit tracks. The Citadel and the Oracle
+cost 4 Workers and 6 Coins for every people.
 
 ## Files
 
@@ -98,7 +111,8 @@ Ties split the points, rounded down.
   server and the browser.
 - `server.js` — the game rules and the room.
 - `public/client.js` — the board and controls.
-- `test/server.test.js` — rule checks plus 40 random full games
+- `test/server.test.js` — rule checks (including every people's powers)
+  plus 60 random full games
   (`npm test`).
 - `test/screenshot.js` — a browser smoke test that writes `shot-*.png`.
   It doesn't run in CI.

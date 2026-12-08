@@ -72,64 +72,116 @@
   ];
 
   // ---------------------------------------------------------------------------
-  // Factions — one per home terrain.
+  // Factions — two peoples per home terrain; only one player per terrain.
   // ---------------------------------------------------------------------------
   const STD = {
     start: { workers: 3, coins: 15, sages: 0, mana: [5, 7, 0] },
+    cottages: 2, // starting Cottages
     sailing: 0, sailingMax: 3, digging: 0, diggingMax: 2,
     citadelCost: { workers: 4, coins: 6 }, oracleCost: { workers: 4, coins: 6 },
     citadelIncome: { mana: 2 },
   };
   const FACTIONS = {
+    // — Meadow —
     hearthfolk: {
-      ...STD, name: 'Hearthfolk', home: 'meadow', spirits: { flame: 1, stone: 1 },
-      blurb: 'Homely farming folk who fill the meadows with cottages.',
-      ability: 'Neighbourly: +1 point every time you build a Cottage.',
-      citadelText: 'Citadel — Harvest (special action, once per round): take 2 Workers.',
-      citadelAction: 'harvest',
+      ...STD, name: 'Hearthfolk', home: 'meadow', spirits: { stone: 1, gale: 1 },
+      blurb: 'Homely farming folk who never tire of turning the soil.',
+      ability: 'Diggers at heart: +1 point for every shovel you use, however you get it.',
+      citadelText: 'Citadel — Plough day: immediately and once, take 3 free shovels to use following the usual rules. You may build a Cottage (paying for it) on exactly one of the spaces you transform with them.',
+    },
+    chanters: {
+      ...STD, name: 'Chanters', home: 'meadow', spirits: { flame: 1, stone: 1 },
+      blurb: 'Hilltop chanters whose hymns grow louder with every neighbour.',
+      ability: 'Devotion: whenever at least one opponent takes mana because of your building, advance 1 step on a Spirit track of your choice (only 1 in total, however many take it; nothing if everyone declines).',
+      citadelText: 'Citadel — Pilgrimage: immediately and once, gain 7 points.',
+    },
+    // — Bog —
+    mirebrewers: {
+      ...STD, name: 'Mirebrewers', home: 'bog', spirits: { flame: 1, tide: 1 },
+      blurb: 'Bog alchemists who boil gold out of glory and glory out of gold.',
+      ability: 'Bogstone: at any time on your turn, trade 1 point for 1 Coin, or 2 Coins for 1 point, as often as you like.',
+      citadelText: 'Citadel — Great work: immediately and once, gain 12 mana. From then on, gain 2 mana for every shovel you use, however you get it.',
     },
     mirewardens: {
-      ...STD, name: 'Mirewardens', home: 'bog', spirits: { tide: 1, gale: 1 },
-      oracleCost: { workers: 4, coins: 8 },
-      blurb: 'Patient keepers of the bogs who feed on the bustle around them.',
-      ability: 'Siphon: gaining mana from a neighbour’s building never costs you points.',
-      citadelText: 'Citadel — Gathering: immediately and once, take 2 Sages.',
+      ...STD, name: 'Mirewardens', home: 'bog', spirits: { tide: 1, stone: 1 },
+      start: { ...STD.start, sages: 1 }, diggingMax: 0,
+      blurb: 'Hooded keepers of the bog who move the earth with prayer, not muscle.',
+      ability: 'Sacred digging: you pay Sages instead of Workers to transform — 1 Sage per step, and each step paid this way gives 2 points. You cannot improve Digging.',
+      citadelText: 'Citadel — Ordination: immediately and once, trade up to 3 Workers for 1 Sage each.',
     },
+    // — Tarn —
     tidecallers: {
       ...STD, name: 'Tidecallers', home: 'tarn', spirits: { tide: 2 },
       sailing: 1, sailingMax: 5,
       blurb: 'Boat-dwellers of the tarns who go wherever water flows.',
-      ability: 'Seafarers: start with Sailing 1; Sailing can be raised to 5.',
-      citadelText: 'Citadel — Tidebridge (special action, once per round): build a Bridge for free.',
-      citadelAction: 'tidebridge',
+      ability: 'River towns: when founding a Town, your structures may be joined across one river space. Seafarers: start with Sailing 1; Sailing can be raised to 5.',
+      citadelText: 'Citadel — High tide: immediately and once, raise Sailing by 1 for free (and score its points).',
     },
+    shoalkin: {
+      ...STD, name: 'Shoalkin', home: 'tarn', spirits: { flame: 1, tide: 1, stone: 1, gale: 1 },
+      blurb: 'Teeming shore clans who pour into every new town.',
+      ability: 'Swarm: +3 Workers every time you found a Town.',
+      citadelText: 'Citadel — Bustle (special action, once per round): upgrade a Cottage to a Market for free.',
+      citadelAction: 'bustle',
+    },
+    // — Woodland —
     grovekin: {
-      ...STD, name: 'Grovekin', home: 'woodland', spirits: { stone: 1, gale: 1 },
-      blurb: 'Tight-knit woodland clans who gather in leafy towns.',
-      ability: 'Close-knit: a Town needs only 3 structures (the mana total still applies).',
-      citadelText: 'Citadel — Rootwalk (special action, once per round): build a Cottage on any empty Woodland, anywhere, paying its cost.',
-      citadelAction: 'rootwalk',
+      ...STD, name: 'Grovekin', home: 'woodland', spirits: { tide: 1, gale: 1 },
+      blurb: 'Quiet woodland folk, closest of all to the spirits.',
+      ability: 'No special ability.',
+      citadelText: 'Citadel — Communion: immediately and once, take a Blessing. Then (special action, once per round) advance 2 steps on one Spirit track (space 10 still needs a key).',
+      citadelAction: 'kindle',
+    },
+    thornweavers: {
+      ...STD, name: 'Thornweavers', home: 'woodland', spirits: { gale: 2 },
+      blurb: 'Hedge-sorcerers who ride the wind from wood to wood.',
+      ability: 'Hedge towns: +5 points every time you found a Town.',
+      citadelText: 'Citadel — Wild ride (special action, once per round): build a Cottage on any empty Woodland, anywhere, for free (no Workers, no Coins, no need to be next to you).',
+      citadelAction: 'wildride',
+    },
+    // — Crag —
+    bridgewrights: {
+      ...STD, name: 'Bridgewrights', home: 'crag', spirits: {},
+      blurb: 'Crag engineers who span every river they meet.',
+      ability: 'Masons: as an action, build a Bridge for 2 Workers — as many times a round as you like (the mana action still works too).',
+      citadelText: 'Citadel — Toll roads: every time you pass, +3 points for each of your Bridges that joins two of your structures.',
     },
     deepdelvers: {
       ...STD, name: 'Deepdelvers', home: 'crag', spirits: { stone: 2 },
-      digging: 1, citadelCost: { workers: 4, coins: 8 },
-      blurb: 'Miners of the crags who move earth like other folk move furniture.',
-      ability: 'Diggers: start at Digging 1 (2 Workers per shovel).',
-      citadelText: 'Citadel — Delve (special action, once per round): transform with 2 free shovels.',
-      citadelAction: 'delve',
+      sailingMax: 0,
+      blurb: 'Miners of the crags who go under whatever is in the way.',
+      ability: 'Tunnelling: when you transform or build, you may reach one space further (across one land or river space) by paying 2 more Workers; +4 points each time. Tunnel-reachable structures count as connected in the final network scoring. You have no Sailing.',
+      citadelText: 'Citadel — Deep shafts: tunnelling costs only 1 extra Worker.',
     },
-    emberkin: {
-      ...STD, name: 'Emberkin', home: 'cinder', spirits: { flame: 2 },
-      blurb: 'Fire-worshippers of the cinder fields, devoted to the spirits.',
-      ability: 'Zealous: +2 points every time you build a Shrine or the Oracle.',
-      citadelText: 'Citadel — Kindle (special action, once per round): advance 2 steps on one Spirit track.',
-      citadelAction: 'kindle',
+    // — Cinder —
+    riftmages: {
+      ...STD, name: 'Riftmages', home: 'cinder', spirits: { flame: 2 },
+      start: { ...STD.start, workers: 4 }, cottages: 1,
+      blurb: 'Wild sorcerers of the cinder fields who bend time itself.',
+      ability: 'Late arrivals: you start with only one Cottage, placed after everyone else’s. You take 2 Blessings instead of 1 when you build a Shrine or the Oracle.',
+      citadelText: 'Citadel — Rift (special action, once per round): take a double turn — two actions in a row (passing counts as one).',
+      citadelAction: 'rift',
+    },
+    ashtitans: {
+      ...STD, name: 'Ashtitans', home: 'cinder', spirits: { flame: 1, gale: 1 },
+      blurb: 'Hulking titans of the ash plains who flatten any land in two strides.',
+      ability: 'Two strides: turning any space into Cinder always takes exactly 2 shovels, however far it is. (A single free shovel from a Spirit reward is lost.)',
+      citadelText: 'Citadel — Stomp (special action, once per round): turn a reachable space into Cinder with 2 free shovels, then you may build a Cottage there (paying for it).',
+      citadelAction: 'stomp',
+    },
+    // — Dune —
+    skyweavers: {
+      ...STD, name: 'Skyweavers', home: 'dune', spirits: { flame: 1, gale: 1 },
+      blurb: 'Dune mystics who fly over obstacles on woven carpets.',
+      ability: 'Sky ride: when you transform or build, you may reach one space further (across one land or river space) by paying 1 more Sage; +4 points each time. Sky-reachable structures count as connected in the final network scoring.',
+      citadelText: 'Citadel — Long flight: a sky ride may now cross 2 spaces (land, river or one of each).',
     },
     sandriders: {
-      ...STD, name: 'Sandriders', home: 'dune', spirits: { flame: 1, gale: 1 },
-      blurb: 'Caravan traders of the dunes, at home in any bazaar.',
-      ability: 'Bazaar: a Market always costs 2 Workers and 3 Coins.',
-      citadelText: 'Citadel — Dust storm (special action, once per round): turn a space directly next to your structures into Dune for free, then you may build a Cottage there.',
+      ...STD, name: 'Sandriders', home: 'dune', spirits: { flame: 1, stone: 1 },
+      cottages: 3,
+      blurb: 'Caravan nomads of the dunes who arrive in force.',
+      ability: 'Caravan: you start with 3 Cottages. Place the third after everyone has placed their second (but before the Riftmages).',
+      citadelText: 'Citadel — Dust storm (special action, once per round): turn a space directly next to one of your structures into Dune for free (not across a river or bridge), then you may build a Cottage there (paying for it). It is not a shovel.',
       citadelAction: 'duststorm',
     },
   };
@@ -138,6 +190,27 @@
     f.color = TERRAIN[f.home].color;
   }
   const FACTION_IDS = Object.keys(FACTIONS);
+
+  // Shovels needed to turn `from` into `to` for a faction (Ashtitans always
+  // need exactly 2 to reach their home terrain).
+  function shovelsNeeded(fid, from, to) {
+    if (from === to) return 0;
+    const f = FACTIONS[fid];
+    if (fid === 'ashtitans' && f && to === f.home) return 2;
+    return terraformSteps(from, to);
+  }
+  // How many spaces a Deepdelver tunnel or Skyweaver ride may cross.
+  function skipRange(fid, hasCitadel) {
+    if (fid === 'deepdelvers') return 1;
+    if (fid === 'skyweavers') return hasCitadel ? 2 : 1;
+    return 0;
+  }
+  function skipCost(fid, hasCitadel) {
+    if (fid === 'deepdelvers') return { workers: hasCitadel ? 1 : 2 };
+    if (fid === 'skyweavers') return { sages: 1 };
+    return null;
+  }
+  const SKIP_VP = 4;
 
   // ---------------------------------------------------------------------------
   // Mana actions on the board (once per round each, first come first served).
@@ -306,7 +379,7 @@
     TERRAINS, TERRAIN_IDS, TERRAIN, RIVER_COLOR, terraformSteps,
     SPIRITS, SPIRIT_IDS, SPIRIT, SPIRIT_MANA, SAGE_SPOTS,
     BUILDINGS, BUILDING_IDS, UPGRADES, COSTS, DIG_RATES, DIGGING_VP, MARKET_INCOME,
-    FACTIONS, FACTION_IDS, MANA_ACTIONS, MANA_ACTION,
+    FACTIONS, FACTION_IDS, shovelsNeeded, skipRange, skipCost, SKIP_VP, MANA_ACTIONS, MANA_ACTION,
     BOONS, BOON, BLESSINGS, BLESSING, GOALS, GOAL, CHARTERS, CHARTER,
     TOWN_SIZE, TOWN_POWER, START_VP, ROUNDS, MAX_SAGES, BRIDGES,
     MAP_ROWS, buildTopology,

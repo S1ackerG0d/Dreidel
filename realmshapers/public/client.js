@@ -12,7 +12,7 @@ let evt = null;
 
 // Local UI state.
 let sel = null;        // selected hex id
-let mode = null;       // null | { kind: 'shovel', source } | { kind: 'bridge', via } | { kind: 'storm' } | { kind: 'rootwalk' }
+let mode = null;       // null | { kind: 'shovel', source } | { kind: 'bridge', via } | { kind: 'storm' } | { kind: 'wildride' } | { kind: 'bustle' }
 let spiritPick = null; // null | { which } — choosing a track for a special action
 let passing = false;   // choosing a boon to pass with
 
@@ -138,13 +138,13 @@ function renderLobby() {
 
 function factionCard(f, taken, canPick) {
   const t = RS.TERRAIN[f.home];
-  const sp = Object.entries(f.spirits || {}).map(([s, n]) => `${RS.SPIRIT[s].glyph}${n}`).join(' ');
+  const sp = Object.entries(f.spirits || {}).map(([s, n]) => `${RS.SPIRIT[s].glyph}${n}`).join(' ') || '—';
   return `<div class="faction ${taken ? 'taken' : ''}" style="--fc:${f.color}">
     <div class="fhead"><span class="fdot"></span><b>${f.name}</b> <span class="sub">${t.glyph} ${t.name}</span></div>
     <p class="fblurb">${esc(f.blurb)}</p>
     <p>${esc(f.ability)}</p>
     <p>${esc(f.citadelText)}</p>
-    <p class="sub">Start: ${f.start.workers}👷 ${f.start.coins}🪙 · Spirits ${sp} · Sailing ${f.sailing} · Citadel ${costStr(f.citadelCost)} · Oracle ${costStr(f.oracleCost)}</p>
+    <p class="sub">Start: ${f.start.workers}👷 ${f.start.coins}🪙${f.start.sages ? ` ${f.start.sages}🧙` : ''} · ${f.cottages} Cottage${f.cottages === 1 ? '' : 's'} · Spirits ${sp} · Sailing ${f.sailingMax ? `${f.sailing} (max ${f.sailingMax})` : 'none'} · Citadel ${costStr(f.citadelCost)} · Oracle ${costStr(f.oracleCost)}</p>
     ${taken ? `<p class="taken-by">Taken by ${esc(taken)}</p>` : canPick ? `<button data-faction="${f.id}" class="primary">Choose ${f.name}</button>` : ''}
   </div>`;
 }
@@ -154,8 +154,11 @@ function renderFactions() {
   const mine = chooser && chooser.id === playerId;
   $('factions-title').textContent = mine ? 'Choose your people' : `${chooser ? chooser.name : '…'} is choosing a people…`;
   $('faction-grid').innerHTML = RS.FACTION_IDS.map((id) => {
+    const f = RS.FACTIONS[id];
     const owner = state.players.find((p) => p.faction === id);
-    return factionCard(RS.FACTIONS[id], owner && owner.name, mine);
+    const rival = !owner && state.players.find((p) => p.faction && RS.FACTIONS[p.faction].home === f.home);
+    const taken = owner ? owner.name : rival ? `${rival.name} (${RS.FACTIONS[rival.faction].name} hold ${RS.TERRAIN[f.home].name})` : null;
+    return factionCard(f, taken, mine);
   }).join('');
 }
 
@@ -203,15 +206,22 @@ function renderBanner() {
     } else if (dec && dec.kind === 'charter') {
       h += `<div class="prompt"><b>You founded a Town! Choose a charter:</b><div class="tiles">${RS.CHARTERS.map((c) => charterTile(c, true)).join('')}</div></div>`;
     } else if (dec && dec.kind === 'shovels') {
-      h += `<div class="prompt">You have <b>${dec.count} free shovel${dec.count === 1 ? '' : 's'}</b> ${dec.source === 'spirit' ? 'from your Spirit progress' : 'left over'}: tap a highlighted space to transform it (no building). <button data-skip-shovels class="ghost">Don't use</button></div>`;
+      const from = { spirit: 'from your Spirit progress', citadel: 'from your Citadel', leftover: 'left over' }[dec.source] || '';
+      h += `<div class="prompt">You have <b>${dec.count} free shovel${dec.count === 1 ? '' : 's'}</b> ${from}: tap a highlighted space to transform it${dec.build ? ' (you may build a Cottage on one of them)' : ' (no building)'}. <button data-skip-shovels class="ghost">Don't use</button></div>`;
+    } else if (dec && dec.kind === 'spirit') {
+      h += `<div class="prompt"><b>${esc(dec.why)}:</b> advance ${dec.steps} on a Spirit track — ${RS.SPIRITS.map((s) => `<button class="primary" data-pick-spirit="${s.id}">${s.glyph} ${s.name}</button>`).join(' ')}</div>`;
+    } else if (dec && dec.kind === 'ordain') {
+      const max = Math.min(dec.max, p.workers, RS.MAX_SAGES - p.sagesSpent - p.sages);
+      h += `<div class="prompt"><b>Ordination:</b> trade Workers for Sages (1 for 1) — ${Array.from({ length: max + 1 }, (_, n) => `<button class="${n ? 'primary' : 'ghost'}" data-ordain="${n}">${n}</button>`).join(' ')}</div>`;
     } else if (!leech) {
       const waits = state.waiting.filter((id) => id !== playerId).map((id) => pById(id).name);
       if (state.pending.length) {
         const d = state.pending.find((x) => x.kind !== 'leech');
-        const what = d ? { blessing: 'choose a Blessing', charter: 'choose a Town charter', shovels: 'place free shovels' }[d.kind] : 'answer a mana offer';
+        const what = d ? { blessing: 'choose a Blessing', charter: 'choose a Town charter', shovels: 'place free shovels', spirit: 'choose a Spirit track', ordain: 'ordain Sages' }[d.kind] : 'answer a mana offer';
         h += `<div class="wait">Waiting for ${esc(waits.join(', '))} to ${what}…</div>`;
       } else if (myTurn()) {
-        h += `<div class="yourturn">🔔 <b>Your turn</b> — take one action (conversions are free).</div>`;
+        const rift = state.extra && state.extra.pid === playerId;
+        h += `<div class="yourturn">🔔 <b>Your turn</b> — ${rift ? `<b>double turn</b>: ${state.extra.left + 1} action${state.extra.left ? 's' : ''} left` : 'take one action'} (conversions are free).</div>`;
       } else {
         const cur = pById(state.currentId);
         h += `<div class="wait">${cur ? esc(cur.name) + '’s turn' : ''}${p && p.passed ? ' · you have passed' : ''}</div>`;
@@ -271,14 +281,17 @@ function clickableHexes() {
   const dec = myDecision();
   const empty = (h) => !state.buildings[h];
   if (dec && dec.kind === 'shovels') {
-    for (const h of state.you.reach) if (empty(h) && RS.terraformSteps(state.terrain[h], fac(p).home) > 0) out.add(h);
+    for (const h of state.you.reach) if (empty(h) && RS.shovelsNeeded(p.faction, state.terrain[h], fac(p).home) > 0) out.add(h);
     return out;
   }
   if (!myTurn()) return out;
   if (mode && mode.kind === 'bridge') return out;
   if (mode && mode.kind === 'storm') { for (const h of state.you.direct) if (empty(h) && state.terrain[h] !== 'dune') out.add(h); return out; }
-  if (mode && mode.kind === 'rootwalk') { for (const h of TOPO.land) if (empty(h) && state.terrain[h] === 'woodland') out.add(h); return out; }
+  if (mode && mode.kind === 'wildride') { for (const h of TOPO.land) if (empty(h) && state.terrain[h] === 'woodland') out.add(h); return out; }
+  if (mode && mode.kind === 'bustle') { for (const [h, b] of Object.entries(state.buildings)) if (b.owner === playerId && b.type === 'cottage') out.add(+h); return out; }
+  if (mode && mode.source === 'stomp') { for (const h of state.you.reach) if (empty(h) && state.terrain[h] !== fac(p).home) out.add(h); return out; }
   for (const h of state.you.reach) if (empty(h)) out.add(h);
+  for (const h of state.you.skip) if (empty(h)) out.add(h);
   if (!mode) for (const [h, b] of Object.entries(state.buildings)) if (b.owner === playerId && b.type !== 'citadel' && b.type !== 'oracle') out.add(+h);
   return out;
 }
@@ -302,7 +315,10 @@ function renderBoard() {
     s += `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="${colorOf(owner)}" stroke-width="6" stroke-linecap="round" />`;
   }
   for (const h of HEX) {
-    if (h.river) continue;
+    if (h.river) {
+      if (state.riverTowns && state.riverTowns[h.id]) s += `<text x="${h.x}" y="${h.y + 6}" class="townmark" style="font-size:20px">★</text>`;
+      continue;
+    }
     const b = state.buildings[h.id];
     if (!b) {
       s += `<text x="${h.x}" y="${h.y + 5}" class="glyph">${RS.TERRAIN[state.terrain[h.id]].glyph}</text>`;
@@ -340,7 +356,7 @@ function renderBoard() {
 // ---------------------------------------------------------------------------
 function freeShovels() {
   if (!mode || mode.kind !== 'shovel') return 0;
-  return { shovel1: 1, shovel2: 2, boon: 1, delve: 2 }[mode.source] || 0;
+  return { shovel1: 1, shovel2: 2, boon: 1, stomp: 2 }[mode.source] || 0;
 }
 
 function hexOptions(h) {
@@ -357,8 +373,11 @@ function hexOptions(h) {
   }
   if (dec && dec.kind === 'shovels') {
     for (const t of RS.TERRAIN_IDS) {
-      const k = RS.terraformSteps(cur, t);
+      const k = RS.shovelsNeeded(p.faction, cur, t);
       if (k === 0 || k > dec.count) continue;
+      if (t === home && dec.build) {
+        opts.push({ label: `Transform to ${tName(t)} & build Cottage`, cost: `${k} free ⛏ · ${costStr(RS.COSTS.cottage)}`, primary: true, disabled: !canPay(p, RS.COSTS.cottage) || p.built.cottage >= RS.BUILDINGS.cottage.max, send: ['transform', { hex: h, target: t, source: 'pending', build: true }] });
+      }
       opts.push({ label: `Transform to ${RS.TERRAIN[t].glyph} ${tName(t)}`, cost: `${k} free ⛏`, primary: t === home, send: ['transform', { hex: h, target: t, source: 'pending' }] });
     }
     return opts;
@@ -367,10 +386,14 @@ function hexOptions(h) {
 
   if (b) {
     if (b.owner !== playerId) return opts;
+    if (mode && mode.kind === 'bustle') {
+      opts.push({ label: 'Bustle: upgrade to Market for free', cost: 'free', primary: true, send: ['special', { which: 'citadel', hex: h }] });
+      return opts;
+    }
     for (const [to, from] of Object.entries(RS.UPGRADES)) {
       if (from !== b.type) continue;
       let cost;
-      if (to === 'market') cost = (p.faction === 'sandriders' || state.you.marketNear[h]) ? RS.COSTS.marketNear : RS.COSTS.market;
+      if (to === 'market') cost = state.you.marketNear[h] ? RS.COSTS.marketNear : RS.COSTS.market;
       else if (to === 'shrine') cost = RS.COSTS.shrine;
       else if (to === 'citadel') cost = fac(p).citadelCost;
       else cost = fac(p).oracleCost;
@@ -389,8 +412,8 @@ function hexOptions(h) {
     opts.push({ label: 'Dust storm → Dune only', cost: 'free', send: ['special', { which: 'citadel', hex: h, build: false }] });
     return opts;
   }
-  if (mode && mode.kind === 'rootwalk') {
-    opts.push({ label: 'Rootwalk: build Cottage', cost: costStr(RS.COSTS.cottage), primary: true, disabled: !canPay(p, RS.COSTS.cottage), send: ['special', { which: 'citadel', hex: h }] });
+  if (mode && mode.kind === 'wildride') {
+    opts.push({ label: 'Wild ride: build a free Cottage', cost: 'free', primary: true, disabled: p.built.cottage >= RS.BUILDINGS.cottage.max, send: ['special', { which: 'citadel', hex: h }] });
     return opts;
   }
 
@@ -399,32 +422,40 @@ function hexOptions(h) {
   const sendFor = (extra) => {
     if (src === 'shovel1' || src === 'shovel2') return ['manaAction', { id: src, ...extra }];
     if (src === 'boon') return ['special', { which: 'boonShovel', ...extra }];
-    if (src === 'delve') return ['special', { which: 'citadel', ...extra }];
+    if (src === 'stomp') return ['special', { which: 'citadel', ...extra }];
     return ['transform', extra];
   };
+  // Tunnelling / sky riding to a space beyond normal reach costs extra.
+  const skip = state.you.skip.includes(h) && !state.you.reach.includes(h);
+  const skipExtra = skip ? RS.skipCost(p.faction, p.built.citadel > 0) : {};
+  const priestly = p.faction === 'mirewardens';
+  const add = (a, b) => ({ workers: (a.workers || 0) + (b.workers || 0), coins: (a.coins || 0) + (b.coins || 0), sages: (a.sages || 0) + (b.sages || 0) });
   const shovelCost = (k) => {
     const bought = Math.max(0, k - free);
     const used = Math.min(free, k);
-    return { workers: bought * p.digRate, txt: `${k}⛏${used ? ` (${used} free)` : ''}` };
+    const c = priestly ? { sages: bought } : { workers: bought * p.digRate };
+    return { cost: add(c, skipExtra), txt: `${k}⛏${used ? ` (${used} free)` : ''}${skip ? ` · ${p.faction === 'deepdelvers' ? 'tunnel' : 'sky ride'} +${RS.SKIP_VP} pts` : ''}` };
   };
   const cottageLeft = p.built.cottage < RS.BUILDINGS.cottage.max;
 
   if (cur === home) {
     if (!free) {
-      opts.push({ label: 'Build a Cottage', cost: costStr(RS.COSTS.cottage), primary: true, disabled: !canPay(p, RS.COSTS.cottage) || !cottageLeft, send: ['transform', { hex: h, target: home, build: true }] });
+      const c = add(RS.COSTS.cottage, skipExtra);
+      opts.push({ label: 'Build a Cottage', cost: costStr(c) + (skip ? ` · +${RS.SKIP_VP} pts` : ''), primary: true, disabled: !canPay(p, c) || !cottageLeft, send: ['transform', { hex: h, target: home, build: true }] });
     }
   } else {
-    const k = RS.terraformSteps(cur, home);
+    const k = RS.shovelsNeeded(p.faction, cur, home);
     const sc = shovelCost(k);
-    const withBuild = { workers: sc.workers + RS.COSTS.cottage.workers, coins: RS.COSTS.cottage.coins };
+    const withBuild = add(sc.cost, RS.COSTS.cottage);
     opts.push({ label: `Transform to ${tName(home)} & build Cottage`, cost: `${sc.txt} · ${costStr(withBuild)}`, primary: true, disabled: !canPay(p, withBuild) || !cottageLeft, send: sendFor({ hex: h, target: home, build: true }) });
-    opts.push({ label: `Transform to ${tName(home)} only`, cost: `${sc.txt} · ${costStr({ workers: sc.workers })}`, disabled: !canPay(p, { workers: sc.workers }), send: sendFor({ hex: h, target: home, build: false }) });
+    opts.push({ label: `Transform to ${tName(home)} only`, cost: `${sc.txt} · ${costStr(sc.cost)}`, disabled: !canPay(p, sc.cost), send: sendFor({ hex: h, target: home, build: false }) });
   }
+  if (src === 'stomp') return opts.filter((o) => o.send[1].target === home);
   for (const t of RS.TERRAIN_IDS) {
     if (t === cur || t === home) continue;
-    const k = RS.terraformSteps(cur, t);
+    const k = RS.shovelsNeeded(p.faction, cur, t);
     const sc = shovelCost(k);
-    opts.push({ label: `Transform to ${RS.TERRAIN[t].glyph} ${tName(t)}`, cost: `${sc.txt} · ${costStr({ workers: sc.workers })}`, other: true, disabled: !canPay(p, { workers: sc.workers }), send: sendFor({ hex: h, target: t, build: false }) });
+    opts.push({ label: `Transform to ${RS.TERRAIN[t].glyph} ${tName(t)}`, cost: `${sc.txt} · ${costStr(sc.cost)}`, other: true, disabled: !canPay(p, sc.cost), send: sendFor({ hex: h, target: t, build: false }) });
   }
   return opts;
 }
@@ -450,10 +481,11 @@ function renderHexPanel() {
 
 function modeText() {
   if (!mode) return '';
-  if (mode.kind === 'shovel') return { shovel1: 'Mana action: 1 free shovel', shovel2: 'Mana action: 2 free shovels', boon: 'Boon: 1 free shovel', delve: 'Delve: 2 free shovels' }[mode.source];
-  if (mode.kind === 'bridge') return mode.via === 'citadel' ? 'Tidebridge: pick a highlighted bridge spot' : 'Mana action: pick a highlighted bridge spot';
+  if (mode.kind === 'shovel') return { shovel1: 'Mana action: 1 free shovel', shovel2: 'Mana action: 2 free shovels', boon: 'Boon: 1 free shovel', stomp: 'Stomp: 2 free shovels to Cinder' }[mode.source];
+  if (mode.kind === 'bridge') return mode.via === 'workers' ? 'Bridge for 2 Workers: pick a highlighted bridge spot' : 'Mana action: pick a highlighted bridge spot';
   if (mode.kind === 'storm') return 'Dust storm: pick a space next to your structures';
-  if (mode.kind === 'rootwalk') return 'Rootwalk: pick any empty Woodland';
+  if (mode.kind === 'wildride') return 'Wild ride: pick any empty Woodland';
+  if (mode.kind === 'bustle') return 'Bustle: pick one of your Cottages';
   return '';
 }
 
@@ -517,15 +549,16 @@ function renderMe() {
     } else {
       h += '<p class="hint">Tap a highlighted space to build, transform or upgrade — or:</p><div class="acts">';
       const sailMax = f.sailingMax;
-      h += `<button data-act="sailing" ${p.sailing >= sailMax || !canPay(p, RS.COSTS.sailing) ? 'disabled' : ''}>⛵ Sailing ${p.sailing}→${p.sailing + 1} <span class="cost">${costStr(RS.COSTS.sailing)} · +${p.sailing + 2} pts</span></button>`;
-      h += `<button data-act="digging" ${p.digging >= 2 || !canPay(p, RS.COSTS.digging) ? 'disabled' : ''}>⛏ Digging (shovel ${p.digRate}→${RS.DIG_RATES[p.digging + 1] || '–'}👷) <span class="cost">${costStr(RS.COSTS.digging)} · +6 pts</span></button>`;
+      if (sailMax) h += `<button data-act="sailing" ${p.sailing >= sailMax || !canPay(p, RS.COSTS.sailing) ? 'disabled' : ''}>⛵ Sailing ${p.sailing}→${p.sailing + 1} <span class="cost">${costStr(RS.COSTS.sailing)} · +${p.sailing + 2} pts</span></button>`;
+      if (f.diggingMax) h += `<button data-act="digging" ${p.digging >= f.diggingMax || !canPay(p, RS.COSTS.digging) ? 'disabled' : ''}>⛏ Digging (shovel ${p.digRate}→${RS.DIG_RATES[p.digging + 1] || '–'}👷) <span class="cost">${costStr(RS.COSTS.digging)} · +6 pts</span></button>`;
+      if (p.faction === 'bridgewrights') h += `<button data-wright-bridge ${p.bridgesLeft <= 0 || p.workers < 2 ? 'disabled' : ''}>🌉 Bridge <span class="cost">2👷</span></button>`;
       const boon = p.boon && RS.BOON[p.boon];
       if (boon && boon.action === 'shovel') h += `<button data-mode="boon" ${p.used.boon ? 'disabled' : ''}>📜 Boon: 1 free shovel</button>`;
       if (boon && boon.action === 'spirit') h += `<button data-spirit-special="boonSpirit" ${p.used.boon ? 'disabled' : ''}>📜 Boon: +1 Spirit</button>`;
       if (p.blessings.some((b) => RS.BLESSING[b].action === 'spirit')) h += `<button data-spirit-special="blessSpirit" ${p.used.blessing ? 'disabled' : ''}>✨ Blessing: +1 Spirit</button>`;
       if (p.built.citadel && f.citadelAction) {
         const used = p.used.citadel ? 'disabled' : '';
-        const name = { harvest: 'Harvest (+2👷)', kindle: 'Kindle (+2 Spirit)', delve: 'Delve (2 free shovels)', tidebridge: 'Tidebridge (free bridge)', rootwalk: 'Rootwalk', duststorm: 'Dust storm' }[f.citadelAction];
+        const name = { kindle: 'Communion (+2 Spirit)', stomp: 'Stomp (2 free shovels)', bustle: 'Bustle (free Market)', wildride: 'Wild ride (free Cottage)', rift: 'Rift (double turn)', duststorm: 'Dust storm' }[f.citadelAction];
         h += `<button data-citadel="${f.citadelAction}" ${used}>🏰 ${name}</button>`;
       }
       h += '<button data-act="pass" class="pass">✋ Pass…</button></div>';
@@ -535,7 +568,9 @@ function renderMe() {
         <button class="mini" data-conv="mana2coin" ${p.mana[2] < 1 ? 'disabled' : ''}>1 mana→🪙</button>
         <button class="mini" data-conv="sage2worker" ${p.sages < 1 ? 'disabled' : ''}>🧙→👷</button>
         <button class="mini" data-conv="worker2coin" ${p.workers < 1 ? 'disabled' : ''}>👷→🪙</button>
-        <button class="mini" data-conv="burn" ${p.mana[1] < 2 ? 'disabled' : ''} title="Remove 1 token from pool II and move 1 from II to III">🔥 Burn 1</button></div>`;
+        <button class="mini" data-conv="burn" ${p.mana[1] < 2 ? 'disabled' : ''} title="Remove 1 token from pool II and move 1 from II to III">🔥 Burn 1</button>
+        ${p.faction === 'mirebrewers' ? `<button class="mini" data-conv="vp2coin" ${p.vp < 1 ? 'disabled' : ''}>1 pt→🪙</button>
+        <button class="mini" data-conv="coins2vp" ${p.coins < 2 ? 'disabled' : ''}>2🪙→1 pt</button>` : ''}</div>`;
     }
   }
   const bl = p.blessings.map((b) => `<span class="chip">✨ ${RS.BLESSING[b].text}</span>`).join('');
@@ -623,7 +658,7 @@ function renderLog() {
 // Events
 // ---------------------------------------------------------------------------
 document.addEventListener('click', async (e) => {
-  const t = e.target.closest('[data-hex],[data-bridge],[data-opt],[data-close],[data-faction],[data-leech],[data-skip-shovels],[data-blessing],[data-charter],[data-boon],[data-sage],[data-act],[data-mode],[data-spirit-special],[data-pickspirit],[data-citadel],[data-cancel],[data-conv],[data-mana],[data-pass-final],#again-btn');
+  const t = e.target.closest('[data-hex],[data-bridge],[data-opt],[data-close],[data-faction],[data-leech],[data-skip-shovels],[data-blessing],[data-charter],[data-boon],[data-sage],[data-act],[data-mode],[data-spirit-special],[data-pickspirit],[data-citadel],[data-cancel],[data-conv],[data-mana],[data-pass-final],[data-pick-spirit],[data-ordain],[data-wright-bridge],#again-btn');
   if (!t || t.disabled) return;
   const d = t.dataset;
 
@@ -635,7 +670,7 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (d.bridge) {
-    if (mode && mode.via === 'citadel') await act('special', { which: 'citadel', spot: d.bridge });
+    if (mode && mode.via === 'workers') await act('wrightBridge', { spot: d.bridge });
     else await act('manaAction', { id: 'bridge', spot: d.bridge });
     return;
   }
@@ -648,6 +683,9 @@ document.addEventListener('click', async (e) => {
   if (d.faction) { await action('chooseFaction', { faction: d.faction }); return; }
   if (d.leech !== undefined) { await act('leech', { accept: d.leech === '1' }, true); return; }
   if (d.skipShovels !== undefined) { await act('skipShovels', {}); return; }
+  if (d.pickSpirit) { await act('pickSpirit', { spirit: d.pickSpirit }, true); return; }
+  if (d.ordain !== undefined) { await act('ordain', { n: Number(d.ordain) }, true); return; }
+  if (d.wrightBridge !== undefined) { mode = { kind: 'bridge', via: 'workers' }; sel = null; render(); return; }
   if (d.blessing) { await act('pickBlessing', { id: d.blessing }, true); return; }
   if (d.charter) { await act('pickCharter', { id: d.charter }, true); return; }
   if (d.boon) {
@@ -667,11 +705,11 @@ document.addEventListener('click', async (e) => {
   if (d.pickspirit) { await act('special', { which: spiritPick.which, spirit: d.pickspirit }); return; }
   if (d.citadel) {
     const c = d.citadel;
-    if (c === 'harvest') await act('special', { which: 'citadel' });
+    if (c === 'rift') await act('special', { which: 'citadel' });
     else if (c === 'kindle') { spiritPick = { which: 'citadel' }; render(); }
-    else if (c === 'delve') { mode = { kind: 'shovel', source: 'delve' }; sel = null; render(); }
-    else if (c === 'tidebridge') { mode = { kind: 'bridge', via: 'citadel' }; sel = null; render(); }
-    else if (c === 'rootwalk') { mode = { kind: 'rootwalk' }; sel = null; render(); }
+    else if (c === 'stomp') { mode = { kind: 'shovel', source: 'stomp' }; sel = null; render(); }
+    else if (c === 'bustle') { mode = { kind: 'bustle' }; sel = null; render(); }
+    else if (c === 'wildride') { mode = { kind: 'wildride' }; sel = null; render(); }
     else if (c === 'duststorm') { mode = { kind: 'storm' }; sel = null; render(); }
     return;
   }
@@ -697,7 +735,7 @@ document.addEventListener('keydown', (e) => {
 
 $('rules-text').innerHTML = `
 <p><b>Goal:</b> most points after 6 rounds. Everyone starts with 20.</p>
-<p><b>Terrain.</b> Each people lives on one home terrain and can only build there. Terrains form a 7-step cycle
+<p><b>Terrain.</b> Each people lives on one home terrain and can only build there. Two peoples share each terrain, but only one of them can be in a game. Terrains form a 7-step cycle
 (${RS.TERRAINS.map((t) => t.name).join(' → ')} → back to ${RS.TERRAINS[0].name}); changing a space costs one
 <b>shovel</b> per step (at most 3). Shovels cost Workers (3, improvable to 2 and 1 with Digging).</p>
 <p><b>Reach.</b> You may only transform or build next to your own structures — or across the river with
