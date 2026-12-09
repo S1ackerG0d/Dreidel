@@ -121,7 +121,32 @@ plus a few steps on the Spirit tracks. These start differently:
 | Skyweavers | 3 | 15 | 0 | 7 / 5 |
 | Sandriders | 2 | 15 | 0 | 5 / 7 |
 
-The Citadel and the Oracle cost 4 Workers and 6 Coins for every people.
+### Structure costs and income
+
+Standard costs: Cottage 1 Worker + 2 Coins; Market 2 Workers + 6 Coins (3 Coins next to an
+opponent's structure); Shrine 2 Workers + 5 Coins; Citadel and Oracle 4 Workers + 6 Coins each.
+
+Standard income each round: 1 Worker, plus 1 Worker per Cottage (the 8th pays nothing);
+2 Coins per Market, with 1, 1, 2, 2 mana for the 1st to 4th; 1 Sage per Shrine and for the Oracle;
+2 mana for the Citadel.
+
+These peoples differ (a Market next to an opponent always costs half the Coins shown):
+
+| People | Costs that differ | Income that differs |
+|---|---|---|
+| Grovekin | Oracle 4W 8C | — |
+| Mirebrewers | — | Markets 2, 2, 3, 4 Coins and 1 mana each; Citadel 6 Coins (no mana) |
+| Mirewardens | Oracle 4W 10C | Oracle 2 Sages |
+| Hearthfolk | Citadel 4W 8C | — |
+| Chanters | Citadel 4W 8C, Oracle 4W 8C | — |
+| Bridgewrights | Cottage 1W 1C, Market 1W 4C, Shrine 1W 4C, Citadel 3W 6C, Oracle 3W 6C | No base Worker; Cottages 1, 1, 0, 1, 1, 0, 1, 1 Workers; Shrines 1 Sage, 5 mana, 1 Sage |
+| Deepdelvers | — | Markets 3, 2, 2, 3 Coins |
+| Tidecallers | Oracle 4W 8C | Citadel 4 mana |
+| Shoalkin | Cottage 2W 3C, Market 3W 8C, Shrine 3W 6C, Citadel 5W 8C, Oracle 5W 8C | Base 2 Workers; Markets 2, 2, 2, 3 Coins and 2 mana each; Citadel 4 mana; Oracle 2 Sages |
+| Riftmages | Citadel 4W 4C, Oracle 4W 8C | Citadel 2 Workers (no mana) |
+| Ashtitans | — | Citadel 4 mana |
+| Skyweavers | Citadel 4W 10C | Citadel 1 Sage (no mana) |
+| Sandriders | Citadel 4W 8C | Markets 2, 2, 3, 4 Coins and 1 mana each |
 
 ## Files
 

@@ -249,6 +249,42 @@ function landChain(len) {
 }
 
 {
+  // Structure costs and income follow each faction's own tables.
+  const F = RS.FACTIONS;
+  check(F.bridgewrights.costs.cottage.coins === 1 && F.bridgewrights.costs.market.coins === 4 && F.bridgewrights.costs.marketNear.coins === 2, 'Bridgewrights build cheaply');
+  check(F.shoalkin.costs.cottage.workers === 2 && F.shoalkin.costs.market.coins === 8 && F.shoalkin.costs.oracle.workers === 5, 'Shoalkin build dearly');
+  check(F.riftmages.costs.citadel.coins === 4 && F.skyweavers.costs.citadel.coins === 10 && F.mirewardens.costs.oracle.coins === 10, 'Citadel and Oracle prices vary');
+  check(RS.FACTION_IDS.every((id) => F[id].costs.marketNear.coins * 2 === F[id].costs.market.coins), 'a Market next to a rival costs half the Coins');
+
+  const [a, b] = newTable(['Ann', 'Bob'], ['bridgewrights', 'shoalkin']);
+  placeAll();
+  const pa = P(a), pb = P(b);
+  const setBuilt = (p, built) => { p.built = { cottage: 0, market: 0, shrine: 0, citadel: 0, oracle: 0, ...built }; p.blessings = []; };
+  setBuilt(pa, {});
+  check(srv.nextIncome(pa).workers === 0, 'Bridgewrights have no base Worker');
+  setBuilt(pa, { cottage: 3, shrine: 2 });
+  let inc = srv.nextIncome(pa);
+  check(inc.workers === 2 && inc.sages === 1 && inc.mana === 5, 'Bridgewrights: 3rd Cottage pays nothing; 2nd Shrine pays 5 mana');
+  setBuilt(pb, { cottage: 8, market: 4, citadel: 1, oracle: 1 });
+  inc = srv.nextIncome(pb);
+  check(inc.workers === 9 && inc.coins === 9 && inc.mana === 8 + 4 && inc.sages === 2, 'Shoalkin income: 9 Workers, 9 Coins, 12 mana, 2 Sages');
+  setBuilt(pb, { market: 3, citadel: 1 });
+  pb.faction = 'mirebrewers';
+  inc = srv.nextIncome(pb);
+  check(inc.workers === 1 && inc.coins === 7 + 6 && inc.mana === 3, 'Mirebrewers: richer Markets, Citadel pays 6 Coins and no mana');
+  pb.faction = 'shoalkin';
+
+  // Upgrading charges the faction's price.
+  setBuilt(pa, { cottage: 2 });
+  const h = Object.keys(game().buildings).map(Number).find((x) => game().buildings[x].owner === a);
+  const near = TOPO.hexes[h].nb.some((n) => game().buildings[n] && game().buildings[n].owner !== a);
+  giveTurn(a);
+  pa.workers = 5; pa.coins = 10;
+  check(ok(act({ type: 'upgrade', playerId: a, hex: h, to: 'market' })), 'Bridgewrights build a Market');
+  check(pa.workers === 4 && pa.coins === 10 - (near ? 2 : 4), 'and pay 1 Worker and 2 or 4 Coins');
+}
+
+{
   // Boons pay out at once when taken and are never part of income.
   const [a, b] = newTable(['Ann', 'Bob'], ['hearthfolk', 'mirewardens']);
   placeAll();
