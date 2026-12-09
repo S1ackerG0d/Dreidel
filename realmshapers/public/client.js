@@ -144,7 +144,8 @@ function factionCard(f, taken, canPick) {
     <p class="fblurb">${esc(f.blurb)}</p>
     <p>${esc(f.ability)}</p>
     <p>${esc(f.citadelText)}</p>
-    <p class="sub">Start: ${f.start.workers}👷 ${f.start.coins}🪙${f.start.sages ? ` ${f.start.sages}🧙` : ''} · ${f.cottages} Cottage${f.cottages === 1 ? '' : 's'} · Spirits ${sp} · Sailing ${f.sailingMax ? `${f.sailing} (max ${f.sailingMax})` : 'none'} · Citadel ${costStr(f.citadelCost)} · Oracle ${costStr(f.oracleCost)}</p>
+    <p class="sub">Start: ${f.start.workers}👷 ${f.start.coins}🪙${f.start.sages ? ` ${f.start.sages}🧙` : ''} · Mana ${f.start.mana.join('/')} · ${f.cottages} Cottage${f.cottages === 1 ? '' : 's'} · Spirits ${sp} · Sailing ${f.sailingMax ? `${f.sailing} (max ${f.sailingMax})` : 'none'}</p>
+    <p class="sub">Costs: ${RS.BUILDING_IDS.map((b) => `${RS.BUILDINGS[b].glyph} ${costStr(f.costs[b])}${b === 'market' ? ` (${costStr(f.costs.marketNear)} next to a rival)` : ''}`).join(' · ')}</p>
     ${taken ? `<p class="taken-by">Taken by ${esc(taken)}</p>` : canPick ? `<button data-faction="${f.id}" class="primary">Choose ${f.name}</button>` : ''}
   </div>`;
 }
@@ -286,8 +287,8 @@ function clickableHexes() {
   }
   if (!myTurn()) return out;
   if (mode && mode.kind === 'bridge') return out;
-  if (mode && mode.kind === 'storm') { for (const h of state.you.direct) if (empty(h) && state.terrain[h] !== 'dune') out.add(h); return out; }
-  if (mode && mode.kind === 'wildride') { for (const h of TOPO.land) if (empty(h) && state.terrain[h] === 'woodland') out.add(h); return out; }
+  if (mode && mode.kind === 'storm') { for (const h of state.you.direct) if (empty(h) && state.terrain[h] !== 'desert') out.add(h); return out; }
+  if (mode && mode.kind === 'wildride') { for (const h of TOPO.land) if (empty(h) && state.terrain[h] === 'forest') out.add(h); return out; }
   if (mode && mode.kind === 'bustle') { for (const [h, b] of Object.entries(state.buildings)) if (b.owner === playerId && b.type === 'cottage') out.add(+h); return out; }
   if (mode && mode.source === 'stomp') { for (const h of state.you.reach) if (empty(h) && state.terrain[h] !== fac(p).home) out.add(h); return out; }
   for (const h of state.you.reach) if (empty(h)) out.add(h);
@@ -348,7 +349,7 @@ function renderBoard() {
 
   $('terrain-legend').innerHTML = RS.TERRAINS.map((t, i) =>
     `<span><i style="background:${t.color}"></i>${t.glyph} ${t.name}</span>${i < 6 ? '<span class="arrow">↔</span>' : ''}`).join('') +
-    ' <span class="sub">(the cycle wraps: Dune ↔ Meadow) · ★ = Town</span>';
+    ' <span class="sub">(the cycle wraps: Desert ↔ Plains) · ★ = Town</span>';
 }
 
 // ---------------------------------------------------------------------------
@@ -376,7 +377,7 @@ function hexOptions(h) {
       const k = RS.shovelsNeeded(p.faction, cur, t);
       if (k === 0 || k > dec.count) continue;
       if (t === home && dec.build) {
-        opts.push({ label: `Transform to ${tName(t)} & build Cottage`, cost: `${k} free ⛏ · ${costStr(RS.COSTS.cottage)}`, primary: true, disabled: !canPay(p, RS.COSTS.cottage) || p.built.cottage >= RS.BUILDINGS.cottage.max, send: ['transform', { hex: h, target: t, source: 'pending', build: true }] });
+        opts.push({ label: `Transform to ${tName(t)} & build Cottage`, cost: `${k} free ⛏ · ${costStr(fac(p).costs.cottage)}`, primary: true, disabled: !canPay(p, fac(p).costs.cottage) || p.built.cottage >= RS.BUILDINGS.cottage.max, send: ['transform', { hex: h, target: t, source: 'pending', build: true }] });
       }
       opts.push({ label: `Transform to ${RS.TERRAIN[t].glyph} ${tName(t)}`, cost: `${k} free ⛏`, primary: t === home, send: ['transform', { hex: h, target: t, source: 'pending' }] });
     }
@@ -392,11 +393,7 @@ function hexOptions(h) {
     }
     for (const [to, from] of Object.entries(RS.UPGRADES)) {
       if (from !== b.type) continue;
-      let cost;
-      if (to === 'market') cost = state.you.marketNear[h] ? RS.COSTS.marketNear : RS.COSTS.market;
-      else if (to === 'shrine') cost = RS.COSTS.shrine;
-      else if (to === 'citadel') cost = fac(p).citadelCost;
-      else cost = fac(p).oracleCost;
+      const cost = to === 'market' && state.you.marketNear[h] ? fac(p).costs.marketNear : fac(p).costs[to];
       const left = RS.BUILDINGS[to].max - p.built[to];
       opts.push({
         label: `Upgrade to ${RS.BUILDINGS[to].name}`, cost: costStr(cost), primary: true,
@@ -408,8 +405,8 @@ function hexOptions(h) {
   }
 
   if (mode && mode.kind === 'storm') {
-    opts.push({ label: 'Dust storm → Dune + build Cottage', cost: costStr(RS.COSTS.cottage), primary: true, disabled: !canPay(p, RS.COSTS.cottage), send: ['special', { which: 'citadel', hex: h, build: true }] });
-    opts.push({ label: 'Dust storm → Dune only', cost: 'free', send: ['special', { which: 'citadel', hex: h, build: false }] });
+    opts.push({ label: 'Dust storm → Desert + build Cottage', cost: costStr(fac(p).costs.cottage), primary: true, disabled: !canPay(p, fac(p).costs.cottage), send: ['special', { which: 'citadel', hex: h, build: true }] });
+    opts.push({ label: 'Dust storm → Desert only', cost: 'free', send: ['special', { which: 'citadel', hex: h, build: false }] });
     return opts;
   }
   if (mode && mode.kind === 'wildride') {
@@ -440,13 +437,13 @@ function hexOptions(h) {
 
   if (cur === home) {
     if (!free) {
-      const c = add(RS.COSTS.cottage, skipExtra);
+      const c = add(fac(p).costs.cottage, skipExtra);
       opts.push({ label: 'Build a Cottage', cost: costStr(c) + (skip ? ` · +${RS.SKIP_VP} pts` : ''), primary: true, disabled: !canPay(p, c) || !cottageLeft, send: ['transform', { hex: h, target: home, build: true }] });
     }
   } else {
     const k = RS.shovelsNeeded(p.faction, cur, home);
     const sc = shovelCost(k);
-    const withBuild = add(sc.cost, RS.COSTS.cottage);
+    const withBuild = add(sc.cost, fac(p).costs.cottage);
     opts.push({ label: `Transform to ${tName(home)} & build Cottage`, cost: `${sc.txt} · ${costStr(withBuild)}`, primary: true, disabled: !canPay(p, withBuild) || !cottageLeft, send: sendFor({ hex: h, target: home, build: true }) });
     opts.push({ label: `Transform to ${tName(home)} only`, cost: `${sc.txt} · ${costStr(sc.cost)}`, disabled: !canPay(p, sc.cost), send: sendFor({ hex: h, target: home, build: false }) });
   }
@@ -481,10 +478,10 @@ function renderHexPanel() {
 
 function modeText() {
   if (!mode) return '';
-  if (mode.kind === 'shovel') return { shovel1: 'Mana action: 1 free shovel', shovel2: 'Mana action: 2 free shovels', boon: 'Boon: 1 free shovel', stomp: 'Stomp: 2 free shovels to Cinder' }[mode.source];
+  if (mode.kind === 'shovel') return { shovel1: 'Mana action: 1 free shovel', shovel2: 'Mana action: 2 free shovels', boon: 'Boon: 1 free shovel', stomp: 'Stomp: 2 free shovels to Wasteland' }[mode.source];
   if (mode.kind === 'bridge') return mode.via === 'workers' ? 'Bridge for 2 Workers: pick a highlighted bridge spot' : 'Mana action: pick a highlighted bridge spot';
   if (mode.kind === 'storm') return 'Dust storm: pick a space next to your structures';
-  if (mode.kind === 'wildride') return 'Wild ride: pick any empty Woodland';
+  if (mode.kind === 'wildride') return 'Wild ride: pick any empty Forest';
   if (mode.kind === 'bustle') return 'Bustle: pick one of your Cottages';
   return '';
 }
@@ -555,8 +552,8 @@ function renderMe() {
     } else {
       h += '<p class="hint">Tap a highlighted space to build, transform or upgrade — or:</p><div class="acts">';
       const sailMax = f.sailingMax;
-      if (sailMax) h += `<button data-act="sailing" ${p.sailing >= sailMax || !canPay(p, RS.COSTS.sailing) ? 'disabled' : ''}>⛵ Sailing ${p.sailing}→${p.sailing + 1} <span class="cost">${costStr(RS.COSTS.sailing)} · +${p.sailing + 2} pts</span></button>`;
-      if (f.diggingMax) h += `<button data-act="digging" ${p.digging >= f.diggingMax || !canPay(p, RS.COSTS.digging) ? 'disabled' : ''}>⛏ Digging (shovel ${p.digRate}→${RS.DIG_RATES[p.digging + 1] || '–'}👷) <span class="cost">${costStr(RS.COSTS.digging)} · +6 pts</span></button>`;
+      if (sailMax) h += `<button data-act="sailing" ${p.sailing >= sailMax || !canPay(p, RS.COSTS.sailing) ? 'disabled' : ''}>⛵ Sailing ${p.sailing}→${p.sailing + 1} <span class="cost">${costStr(RS.COSTS.sailing)} · +${f.sailingVp[p.sailing + 1] ?? 0} pts</span></button>`;
+      if (f.diggingMax) h += `<button data-act="digging" ${p.digging >= f.diggingMax || !canPay(p, f.diggingCost) ? 'disabled' : ''}>⛏ Digging (shovel ${p.digRate}→${RS.DIG_RATES[p.digging + 1] || '–'}👷) <span class="cost">${costStr(f.diggingCost)} · +6 pts</span></button>`;
       if (p.faction === 'bridgewrights') h += `<button data-wright-bridge ${p.bridgesLeft <= 0 || p.workers < 2 ? 'disabled' : ''}>🌉 Bridge <span class="cost">2👷</span></button>`;
       const boon = p.boon && RS.BOON[p.boon];
       if (boon && boon.action === 'shovel') h += `<button data-mode="boon" ${p.used.boon ? 'disabled' : ''}>📜 Boon: 1 free shovel</button>`;

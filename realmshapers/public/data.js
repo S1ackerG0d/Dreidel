@@ -9,13 +9,13 @@
   // terrain into another = shortest distance around this ring (0–3).
   // ---------------------------------------------------------------------------
   const TERRAINS = [
-    { id: 'meadow', name: 'Meadow', color: '#b9cf5c', glyph: '🌾' },
-    { id: 'bog', name: 'Bog', color: '#6f5a78', glyph: '🍄' },
-    { id: 'tarn', name: 'Tarn', color: '#3f86c9', glyph: '💧' },
-    { id: 'woodland', name: 'Woodland', color: '#2f7a45', glyph: '🌲' },
-    { id: 'crag', name: 'Crag', color: '#9a9ca6', glyph: '⛰️' },
-    { id: 'cinder', name: 'Cinder', color: '#c0573a', glyph: '🌋' },
-    { id: 'dune', name: 'Dune', color: '#e6c56b', glyph: '🏜️' },
+    { id: 'plains', name: 'Plains', color: '#b9cf5c', glyph: '🌾' },
+    { id: 'swamp', name: 'Swamp', color: '#6f5a78', glyph: '🍄' },
+    { id: 'lakes', name: 'Lakes', color: '#3f86c9', glyph: '💧' },
+    { id: 'forest', name: 'Forest', color: '#2f7a45', glyph: '🌲' },
+    { id: 'mountains', name: 'Mountains', color: '#9a9ca6', glyph: '⛰️' },
+    { id: 'wasteland', name: 'Wasteland', color: '#c0573a', glyph: '🌋' },
+    { id: 'desert', name: 'Desert', color: '#e6c56b', glyph: '🏜️' },
   ];
   const TERRAIN_IDS = TERRAINS.map((t) => t.id);
   const TERRAIN = Object.fromEntries(TERRAINS.map((t) => [t.id, t]));
@@ -56,20 +56,12 @@
   const BUILDING_IDS = Object.keys(BUILDINGS);
   const UPGRADES = { market: 'cottage', shrine: 'market', citadel: 'market', oracle: 'shrine' };
 
+  // Structure costs and income are per faction (see STD and FACTIONS below).
   const COSTS = {
-    cottage: { workers: 1, coins: 2 },
-    market: { workers: 2, coins: 6 },
-    marketNear: { workers: 2, coins: 3 }, // an opponent's structure is directly adjacent
-    shrine: { workers: 2, coins: 5 },
     sailing: { sages: 1, coins: 4 },
-    digging: { workers: 2, coins: 5, sages: 1 },
   };
   const DIG_RATES = [3, 2, 1]; // workers per shovel at digging level 0/1/2
   const DIGGING_VP = 6;
-  // Income from markets (cumulative, by how many are on the board).
-  const MARKET_INCOME = [
-    { coins: 2, mana: 1 }, { coins: 2, mana: 1 }, { coins: 2, mana: 2 }, { coins: 2, mana: 2 },
-  ];
 
   // ---------------------------------------------------------------------------
   // Factions — two peoples per home terrain; only one player per terrain.
@@ -78,110 +70,165 @@
     start: { workers: 3, coins: 15, sages: 0, mana: [5, 7, 0] },
     cottages: 2, // starting Cottages
     sailing: 0, sailingMax: 3, digging: 0, diggingMax: 2,
-    citadelCost: { workers: 4, coins: 6 }, oracleCost: { workers: 4, coins: 6 },
-    citadelIncome: { mana: 2 },
+    sailingVp: [0, 2, 3, 4], // points for reaching Sailing level 1, 2, 3
+    diggingCost: { workers: 2, coins: 5, sages: 1 },
+    // What each structure costs to build or upgrade to. A Market costs half
+    // the Coins (marketNear) when an opponent's structure is directly adjacent.
+    costs: {
+      cottage: { workers: 1, coins: 2 },
+      market: { workers: 2, coins: 6 }, marketNear: { workers: 2, coins: 3 },
+      shrine: { workers: 2, coins: 5 },
+      citadel: { workers: 4, coins: 6 },
+      oracle: { workers: 4, coins: 6 },
+    },
+    // Round income by structure: each list is the total paid for having
+    // 0, 1, 2, … of that structure on the board. The Cottage list includes
+    // the base Worker you get with no Cottages at all.
+    income: {
+      cottage: { workers: [1, 2, 3, 4, 5, 6, 7, 8, 8] },
+      market: { coins: [0, 2, 4, 6, 8], mana: [0, 1, 2, 4, 6] },
+      shrine: { sages: [0, 1, 2, 3] },
+      citadel: { mana: [0, 2] },
+      oracle: { sages: [0, 1] },
+    },
   };
+  // A faction's costs/income: the standard ones with some structures replaced.
+  const costs = (o) => ({ ...STD.costs, ...o });
+  const income = (o) => ({ ...STD.income, ...o });
+  // Market at `coins` when next to an opponent, double that otherwise.
+  const market = (workers, coins) => ({ market: { workers, coins: coins * 2 }, marketNear: { workers, coins } });
   const FACTIONS = {
-    // — Meadow —
+    // — Plains —
     hearthfolk: {
-      ...STD, name: 'Hearthfolk', home: 'meadow', spirits: { stone: 1, gale: 1 },
+      ...STD, name: 'Hearthfolk', home: 'plains', spirits: { stone: 1, gale: 1 },
+      costs: costs({ citadel: { workers: 4, coins: 8 } }),
+      start: { ...STD.start, mana: [3, 9, 0] },
+      diggingCost: { workers: 2, coins: 1, sages: 1 },
       blurb: 'Homely farming folk who never tire of turning the soil.',
       ability: 'Diggers at heart: +1 point for every shovel you use, however you get it.',
       citadelText: 'Citadel — Plough day: immediately and once, take 3 free shovels to use following the usual rules. You may build a Cottage (paying for it) on exactly one of the spaces you transform with them.',
     },
     chanters: {
-      ...STD, name: 'Chanters', home: 'meadow', spirits: { flame: 1, stone: 1 },
+      ...STD, name: 'Chanters', home: 'plains', spirits: { flame: 1, stone: 1 },
+      costs: costs({ citadel: { workers: 4, coins: 8 }, oracle: { workers: 4, coins: 8 } }),
       blurb: 'Hilltop chanters whose hymns grow louder with every neighbour.',
       ability: 'Devotion: whenever at least one opponent takes mana because of your building, advance 1 step on a Spirit track of your choice (only 1 in total, however many take it; nothing if everyone declines).',
       citadelText: 'Citadel — Pilgrimage: immediately and once, gain 7 points.',
     },
-    // — Bog —
+    // — Swamp —
     mirebrewers: {
-      ...STD, name: 'Mirebrewers', home: 'bog', spirits: { flame: 1, tide: 1 },
-      blurb: 'Bog alchemists who boil gold out of glory and glory out of gold.',
+      ...STD, name: 'Mirebrewers', home: 'swamp', spirits: { flame: 1, tide: 1 },
+      income: income({ market: { coins: [0, 2, 4, 7, 11], mana: [0, 1, 2, 3, 4] }, citadel: { coins: [0, 6] } }),
+      blurb: 'Swamp alchemists who boil gold out of glory and glory out of gold.',
       ability: 'Bogstone: at any time on your turn, trade 1 point for 1 Coin, or 2 Coins for 1 point, as often as you like.',
       citadelText: 'Citadel — Great work: immediately and once, gain 12 mana. From then on, gain 2 mana for every shovel you use, however you get it.',
     },
     mirewardens: {
-      ...STD, name: 'Mirewardens', home: 'bog', spirits: { tide: 1, stone: 1 },
-      start: { ...STD.start, sages: 1 }, diggingMax: 0,
-      blurb: 'Hooded keepers of the bog who move the earth with prayer, not muscle.',
+      ...STD, name: 'Mirewardens', home: 'swamp', spirits: { tide: 1, stone: 1 },
+      costs: costs({ oracle: { workers: 4, coins: 10 } }), income: income({ oracle: { sages: [0, 2] } }),
+      start: { ...STD.start, workers: 1, sages: 1 }, diggingMax: 0,
+      blurb: 'Hooded keepers of the swamp who move the earth with prayer, not muscle.',
       ability: 'Sacred digging: you pay Sages instead of Workers to transform — 1 Sage per step, and each step paid this way gives 2 points. You cannot improve Digging.',
       citadelText: 'Citadel — Ordination: immediately and once, trade up to 3 Workers for 1 Sage each.',
     },
-    // — Tarn —
+    // — Lakes —
     tidecallers: {
-      ...STD, name: 'Tidecallers', home: 'tarn', spirits: { tide: 2 },
-      sailing: 1, sailingMax: 5,
-      blurb: 'Boat-dwellers of the tarns who go wherever water flows.',
+      ...STD, name: 'Tidecallers', home: 'lakes', spirits: { tide: 2 },
+      costs: costs({ oracle: { workers: 4, coins: 8 } }), income: income({ citadel: { mana: [0, 4] } }),
+      start: { ...STD.start, mana: [3, 9, 0] },
+      sailing: 1, sailingMax: 5, sailingVp: [0, 0, 2, 3, 4, 5],
+      blurb: 'Boat-dwellers of the lakes who go wherever water flows.',
       ability: 'River towns: when founding a Town, your structures may be joined across one river space. Seafarers: start with Sailing 1; Sailing can be raised to 5.',
       citadelText: 'Citadel — High tide: immediately and once, raise Sailing by 1 for free (and score its points).',
     },
     shoalkin: {
-      ...STD, name: 'Shoalkin', home: 'tarn', spirits: { flame: 1, tide: 1, stone: 1, gale: 1 },
+      ...STD, name: 'Shoalkin', home: 'lakes', spirits: { flame: 1, tide: 1, stone: 1, gale: 1 },
+      costs: costs({
+        cottage: { workers: 2, coins: 3 }, ...market(3, 4), shrine: { workers: 3, coins: 6 },
+        citadel: { workers: 5, coins: 8 }, oracle: { workers: 5, coins: 8 },
+      }),
+      income: income({
+        cottage: { workers: [2, 3, 4, 5, 6, 7, 8, 9, 9] }, market: { coins: [0, 2, 4, 6, 9], mana: [0, 2, 4, 6, 8] },
+        citadel: { mana: [0, 4] }, oracle: { sages: [0, 2] },
+      }),
+      start: { ...STD.start, workers: 8, coins: 20, mana: [3, 9, 0] },
       blurb: 'Teeming shore clans who pour into every new town.',
       ability: 'Swarm: +3 Workers every time you found a Town.',
       citadelText: 'Citadel — Bustle (special action, once per round): upgrade a Cottage to a Market for free.',
       citadelAction: 'bustle',
     },
-    // — Woodland —
+    // — Forest —
     grovekin: {
-      ...STD, name: 'Grovekin', home: 'woodland', spirits: { tide: 1, gale: 1 },
-      blurb: 'Quiet woodland folk, closest of all to the spirits.',
+      ...STD, name: 'Grovekin', home: 'forest', spirits: { tide: 1, gale: 1 },
+      costs: costs({ oracle: { workers: 4, coins: 8 } }),
+      blurb: 'Quiet forest folk, closest of all to the spirits.',
       ability: 'No special ability.',
       citadelText: 'Citadel — Communion: immediately and once, take a Blessing. Then (special action, once per round) advance 2 steps on one Spirit track (space 10 still needs a key).',
       citadelAction: 'kindle',
     },
     thornweavers: {
-      ...STD, name: 'Thornweavers', home: 'woodland', spirits: { gale: 2 },
+      ...STD, name: 'Thornweavers', home: 'forest', spirits: { gale: 2 },
       blurb: 'Hedge-sorcerers who ride the wind from wood to wood.',
       ability: 'Hedge towns: +5 points every time you found a Town.',
-      citadelText: 'Citadel — Wild ride (special action, once per round): build a Cottage on any empty Woodland, anywhere, for free (no Workers, no Coins, no need to be next to you).',
+      citadelText: 'Citadel — Wild ride (special action, once per round): build a Cottage on any empty Forest, anywhere, for free (no Workers, no Coins, no need to be next to you).',
       citadelAction: 'wildride',
     },
-    // — Crag —
+    // — Mountains —
     bridgewrights: {
-      ...STD, name: 'Bridgewrights', home: 'crag', spirits: {},
-      blurb: 'Crag engineers who span every river they meet.',
+      ...STD, name: 'Bridgewrights', home: 'mountains', spirits: {},
+      costs: costs({
+        cottage: { workers: 1, coins: 1 }, ...market(1, 2), shrine: { workers: 1, coins: 4 },
+        citadel: { workers: 3, coins: 6 }, oracle: { workers: 3, coins: 6 },
+      }),
+      income: income({ cottage: { workers: [0, 1, 2, 2, 3, 4, 4, 5, 6] }, shrine: { sages: [0, 1, 1, 2], mana: [0, 0, 5, 5] } }),
+      start: { ...STD.start, workers: 2, coins: 10, mana: [3, 9, 0] },
+      blurb: 'Mountain engineers who span every river they meet.',
       ability: 'Masons: as an action, build a Bridge for 2 Workers — as many times a round as you like (the mana action still works too).',
       citadelText: 'Citadel — Toll roads: every time you pass, +3 points for each of your Bridges that joins two of your structures.',
     },
     deepdelvers: {
-      ...STD, name: 'Deepdelvers', home: 'crag', spirits: { stone: 2 },
+      ...STD, name: 'Deepdelvers', home: 'mountains', spirits: { stone: 2 },
+      income: income({ market: { coins: [0, 3, 5, 7, 10], mana: [0, 1, 2, 4, 6] } }),
       sailingMax: 0,
-      blurb: 'Miners of the crags who go under whatever is in the way.',
+      blurb: 'Miners of the mountains who go under whatever is in the way.',
       ability: 'Tunnelling: when you transform or build, you may reach one space further (across one land or river space) by paying 2 more Workers; +4 points each time. Tunnel-reachable structures count as connected in the final network scoring. You have no Sailing.',
       citadelText: 'Citadel — Deep shafts: tunnelling costs only 1 extra Worker.',
     },
-    // — Cinder —
+    // — Wasteland —
     riftmages: {
-      ...STD, name: 'Riftmages', home: 'cinder', spirits: { flame: 2 },
+      ...STD, name: 'Riftmages', home: 'wasteland', spirits: { flame: 2 },
+      costs: costs({ citadel: { workers: 4, coins: 4 }, oracle: { workers: 4, coins: 8 } }), income: income({ citadel: { workers: [0, 2] } }),
       start: { ...STD.start, workers: 4 }, cottages: 1,
-      blurb: 'Wild sorcerers of the cinder fields who bend time itself.',
+      blurb: 'Wild sorcerers of the wasteland who bend time itself.',
       ability: 'Late arrivals: you start with only one Cottage, placed after everyone else’s. You take 2 Blessings instead of 1 when you build a Shrine or the Oracle.',
       citadelText: 'Citadel — Rift (special action, once per round): take a double turn — two actions in a row (passing counts as one).',
       citadelAction: 'rift',
     },
     ashtitans: {
-      ...STD, name: 'Ashtitans', home: 'cinder', spirits: { flame: 1, gale: 1 },
+      ...STD, name: 'Ashtitans', home: 'wasteland', spirits: { flame: 1, gale: 1 },
+      income: income({ citadel: { mana: [0, 4] } }),
       blurb: 'Hulking titans of the ash plains who flatten any land in two strides.',
-      ability: 'Two strides: turning any space into Cinder always takes exactly 2 shovels, however far it is. (A single free shovel from a Spirit reward is lost.)',
-      citadelText: 'Citadel — Stomp (special action, once per round): turn a reachable space into Cinder with 2 free shovels, then you may build a Cottage there (paying for it).',
+      ability: 'Two strides: turning any space into Wasteland always takes exactly 2 shovels, however far it is. (A single free shovel from a Spirit reward is lost.)',
+      citadelText: 'Citadel — Stomp (special action, once per round): turn a reachable space into Wasteland with 2 free shovels, then you may build a Cottage there (paying for it).',
       citadelAction: 'stomp',
     },
-    // — Dune —
+    // — Desert —
     skyweavers: {
-      ...STD, name: 'Skyweavers', home: 'dune', spirits: { flame: 1, gale: 1 },
-      blurb: 'Dune mystics who fly over obstacles on woven carpets.',
-      ability: 'Sky ride: when you transform or build, you may reach one space further (across one land or river space) by paying 1 more Sage; +4 points each time. Sky-reachable structures count as connected in the final network scoring.',
+      ...STD, name: 'Skyweavers', home: 'desert', spirits: { flame: 1, gale: 1 },
+      sailingMax: 0, diggingMax: 1,
+      costs: costs({ citadel: { workers: 4, coins: 10 } }), income: income({ citadel: { sages: [0, 1] } }),
+      start: { ...STD.start, mana: [7, 5, 0] },
+      blurb: 'Desert mystics who fly over obstacles on woven carpets.',
+      ability: 'Sky ride: when you transform or build, you may reach one space further (across one land or river space) by paying 1 more Sage; +4 points each time. Sky-reachable structures count as connected in the final network scoring. You have no Sailing, and can improve Digging only once.',
       citadelText: 'Citadel — Long flight: a sky ride may now cross 2 spaces (land, river or one of each).',
     },
     sandriders: {
-      ...STD, name: 'Sandriders', home: 'dune', spirits: { flame: 1, stone: 1 },
-      cottages: 3,
+      ...STD, name: 'Sandriders', home: 'desert', spirits: { flame: 1, stone: 1 },
+      costs: costs({ citadel: { workers: 4, coins: 8 } }), income: income({ market: { coins: [0, 2, 4, 7, 11], mana: [0, 1, 2, 3, 4] } }),
+      start: { ...STD.start, workers: 2 }, cottages: 3,
       blurb: 'Caravan nomads of the dunes who arrive in force.',
       ability: 'Caravan: you start with 3 Cottages. Place the third after everyone has placed their second (but before the Riftmages).',
-      citadelText: 'Citadel — Dust storm (special action, once per round): turn a space directly next to one of your structures into Dune for free (not across a river or bridge), then you may build a Cottage there (paying for it). It is not a shovel.',
+      citadelText: 'Citadel — Dust storm (special action, once per round): turn a space directly next to one of your structures into Desert for free (not across a river or bridge), then you may build a Cottage there (paying for it). It is not a shovel.',
       citadelAction: 'duststorm',
     },
   };
@@ -295,7 +342,7 @@
   // shifted half a hex right). The board is fixed: '~' is river and every other
   // letter is a land space's starting terrain (see MAP_KEY), 11 of each type.
   // ---------------------------------------------------------------------------
-  const MAP_KEY = { m: 'meadow', b: 'bog', t: 'tarn', w: 'woodland', c: 'crag', a: 'cinder', d: 'dune' };
+  const MAP_KEY = { m: 'plains', b: 'swamp', t: 'lakes', w: 'forest', c: 'mountains', a: 'wasteland', d: 'desert' };
   const MAP_ROWS = [
     'mcwtdambawtab',
     'd~~mb~~db~~d',
@@ -383,7 +430,7 @@
   const RS = {
     TERRAINS, TERRAIN_IDS, TERRAIN, RIVER_COLOR, terraformSteps,
     SPIRITS, SPIRIT_IDS, SPIRIT, SPIRIT_MANA, SAGE_SPOTS,
-    BUILDINGS, BUILDING_IDS, UPGRADES, COSTS, DIG_RATES, DIGGING_VP, MARKET_INCOME,
+    BUILDINGS, BUILDING_IDS, UPGRADES, COSTS, DIG_RATES, DIGGING_VP,
     FACTIONS, FACTION_IDS, shovelsNeeded, skipRange, skipCost, SKIP_VP, MANA_ACTIONS, MANA_ACTION,
     BOONS, BOON, BLESSINGS, BLESSING, GOALS, GOAL, CHARTERS, CHARTER,
     TOWN_SIZE, TOWN_POWER, START_VP, ROUNDS, MAX_SAGES, BRIDGES,

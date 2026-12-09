@@ -174,10 +174,10 @@ function addIncome(total, r) {
 function income(p) {
   const f = fac(p);
   const t = { workers: 0, coins: 0, sages: 0, mana: 0 };
-  t.workers += 1 + Math.min(p.built.cottage, 7);
-  for (let i = 0; i < p.built.market; i++) addIncome(t, RS.MARKET_INCOME[i]);
-  t.sages += p.built.shrine + p.built.oracle;
-  if (p.built.citadel) addIncome(t, f.citadelIncome);
+  // Each faction's income table lists the total for 0, 1, 2, … of a structure.
+  for (const [type, table] of Object.entries(f.income)) {
+    for (const [k, list] of Object.entries(table)) t[k] += list[Math.min(p.built[type], list.length - 1)];
+  }
   for (const b of p.blessings) if (RS.BLESSING[b].income) addIncome(t, RS.BLESSING[b].income);
   return t;
 }
@@ -211,6 +211,7 @@ function directFor(h, pid) { return HEX[h].nb.concat(bridgePartners(h, pid)); }
 // Sailing for this round: a boon's bonus applies to the round it is held, i.e.
 // the round after it was taken on passing (or round 1 for the starting boon).
 function sailingOf(p) {
+  if (!fac(p).sailingMax) return 0; // peoples without Sailing get nothing from a Sailing boon
   let s = p.sailing;
   if (p.boon && RS.BOON[p.boon].sailing) s += RS.BOON[p.boon].sailing;
   return s;
@@ -656,8 +657,8 @@ function citadelBuilt(p) {
     case 'tidecallers':
       if (p.sailing < fac(p).sailingMax) {
         p.sailing++;
-        p.vp += p.sailing + 1;
-        addLog(`${p.name}'s High tide: Sailing rises to ${p.sailing} (+${p.sailing + 1} points).`);
+        p.vp += fac(p).sailingVp[p.sailing];
+        addLog(`${p.name}'s High tide: Sailing rises to ${p.sailing} (+${fac(p).sailingVp[p.sailing]} points).`);
       }
       break;
     case 'grovekin':
@@ -680,13 +681,8 @@ function hasOpponentNear(p, h) {
 
 function upgradeCost(p, h, to) {
   const f = fac(p);
-  if (to === 'market') {
-    return hasOpponentNear(p, h) ? RS.COSTS.marketNear : RS.COSTS.market;
-  }
-  if (to === 'shrine') return RS.COSTS.shrine;
-  if (to === 'citadel') return f.citadelCost;
-  if (to === 'oracle') return f.oracleCost;
-  return null;
+  if (to === 'market') return hasOpponentNear(p, h) ? f.costs.marketNear : f.costs.market;
+  return f.costs[to] || null;
 }
 
 function doUpgrade(p, h, to, free) {
@@ -774,8 +770,8 @@ function doTransform(p, opts) {
   const priestly = p.faction === 'mirewardens';
   const cost = priestly ? { sages: bought } : { workers: bought * digRate(p) };
   if (build) {
-    cost.workers = (cost.workers || 0) + RS.COSTS.cottage.workers;
-    cost.coins = RS.COSTS.cottage.coins;
+    cost.workers = (cost.workers || 0) + fac(p).costs.cottage.workers;
+    cost.coins = fac(p).costs.cottage.coins;
   }
   if (skip) {
     const extra = RS.skipCost(p.faction, p.built.citadel > 0);
@@ -826,7 +822,7 @@ function doSailing(p) {
   if (!canPay(p, cost)) return { error: needText(p, cost) };
   pay(p, cost);
   p.sailing++;
-  const vp = p.sailing + 1;
+  const vp = fac(p).sailingVp[p.sailing];
   p.vp += vp;
   addLog(`${p.name} raises Sailing to ${p.sailing} (+${vp} points).`);
   return {};
@@ -835,7 +831,7 @@ function doSailing(p) {
 function doDigging(p) {
   if (!fac(p).diggingMax) return { error: `The ${fac(p).name} cannot improve Digging.` };
   if (p.digging >= fac(p).diggingMax) return { error: 'Your Digging is already at its best.' };
-  const cost = RS.COSTS.digging;
+  const cost = fac(p).diggingCost;
   if (!canPay(p, cost)) return { error: needText(p, cost) };
   pay(p, cost);
   p.digging++;
@@ -958,7 +954,7 @@ function doSpecial(p, body) {
     }
     case 'wildride': {
       const h = Number(body.hex);
-      if (!HEX[h] || HEX[h].river || game.terrain[h] !== 'woodland') return { error: 'Pick an empty Woodland space.' };
+      if (!HEX[h] || HEX[h].river || game.terrain[h] !== 'forest') return { error: 'Pick an empty Forest space.' };
       if (game.buildings[h]) return { error: 'That space is taken.' };
       if (p.built.cottage >= RS.BUILDINGS.cottage.max) return { error: 'You have no Cottages left.' };
       p.used.citadel = true;
@@ -976,17 +972,17 @@ function doSpecial(p, body) {
       if (!HEX[h] || HEX[h].river) return { error: 'Pick a land space.' };
       if (game.buildings[h]) return { error: 'That space is taken.' };
       if (!directSet(p).has(h)) return { error: 'The dust storm only reaches spaces directly next to your structures (not across a river or bridge).' };
-      if (game.terrain[h] === 'dune') return { error: 'That space is already Dune.' };
+      if (game.terrain[h] === 'desert') return { error: 'That space is already Desert.' };
       const build = !!body.build;
       if (build) {
         if (p.built.cottage >= RS.BUILDINGS.cottage.max) return { error: 'You have no Cottages left.' };
-        if (!canPay(p, RS.COSTS.cottage)) return { error: needText(p, RS.COSTS.cottage) };
-        pay(p, RS.COSTS.cottage);
+        if (!canPay(p, fac(p).costs.cottage)) return { error: needText(p, fac(p).costs.cottage) };
+        pay(p, fac(p).costs.cottage);
       }
       const from = game.terrain[h];
-      game.terrain[h] = 'dune';
+      game.terrain[h] = 'desert';
       p.used.citadel = true;
-      addLog(`${p.name} raises a Dust storm: ${HEX[h].label} turns from ${RS.TERRAIN[from].name} to Dune.`);
+      addLog(`${p.name} raises a Dust storm: ${HEX[h].label} turns from ${RS.TERRAIN[from].name} to Desert.`);
       if (build) { placeCottage(p, h); addLog(`${p.name} builds a Cottage at ${HEX[h].label}.`); }
       return {};
     }

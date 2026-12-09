@@ -32,7 +32,7 @@ eight round goals are drawn at random.
 
 | Action | Cost |
 |---|---|
-| **Transform & build.** Change a reachable space toward your home terrain, then optionally build a Cottage on it | 1 shovel per step around the terrain cycle (max 3). A shovel costs 3/2/1 Workers depending on your Digging. A Cottage is 1 Worker + 2 Coins |
+| **Transform & build.** Change a reachable space toward your home terrain, then optionally build a Cottage on it | 1 shovel per step around the terrain cycle (max 3). A shovel costs 3/2/1 Workers depending on your Digging. A Cottage is 1 Worker + 2 Coins for most peoples |
 | **Upgrade** a Cottage to a Market | 2 Workers + 6 Coins (3 Coins if an opponent is directly next to it) |
 | **Upgrade** a Market to a Shrine (+ a Blessing) or your Citadel (unlocks your people's power) | Shrine 2 Workers + 5 Coins; Citadel depends on your people |
 | **Upgrade** a Shrine to the Oracle (+ a Blessing) | depends on your people |
@@ -47,7 +47,7 @@ eight round goals are drawn at random.
 round; your starting boon applies to round 1. The Workers, Coins, Sages or
 mana on it are paid the moment you take it. Its Sailing bonus or special
 action works during that following round, and its "on passing" points are
-scored when you pass at the end of it.
+scored when you pass at the end of it. A Sailing bonus does nothing for peoples without Sailing.
 
 **Conversions** are free on your turn:
 - 5 mana → Sage
@@ -92,24 +92,61 @@ Ties split the points, rounded down.
 
 | People | Home | Ability | Citadel |
 |---|---|---|---|
-| Hearthfolk | Meadow | +1 point for every shovel used | 3 free shovels at once; may build a Cottage on one of those spaces |
-| Chanters | Meadow | When an opponent takes mana from your building, +1 on a Spirit track of your choice (once per building) | +7 points at once |
-| Mirebrewers | Bog | Trade 1 point → 1 Coin or 2 Coins → 1 point, any number of times on your turn | +12 mana at once; then +2 mana per shovel used |
-| Mirewardens | Bog | Transform with Sages instead of Workers (1 per step, +2 points per step); no Digging upgrades; start with 1 Sage | Trade up to 3 Workers for Sages at once |
-| Tidecallers | Tarn | A Town may join structures across one river space; Sailing starts at 1, max 5 | +1 Sailing for free at once |
-| Shoalkin | Tarn | +3 Workers per Town founded | Bustle: upgrade a Cottage to a Market for free once per round |
-| Grovekin | Woodland | — | A Blessing at once; +2 on a Spirit track once per round |
-| Thornweavers | Woodland | +5 points per Town founded | Wild ride: a free Cottage on any empty Woodland once per round |
-| Bridgewrights | Crag | Build a Bridge for 2 Workers as an action, any number of times | On passing, +3 points per Bridge joining two of your structures |
-| Deepdelvers | Crag | Tunnel one space further for 2 more Workers (+4 points); tunnel reach counts for the network; no Sailing | Tunnelling costs 1 Worker |
-| Riftmages | Cinder | One starting Cottage, placed last (start with 4 Workers); 2 Blessings per Shrine/Oracle | Rift: a double turn once per round |
-| Ashtitans | Cinder | Turning a space into Cinder always takes exactly 2 shovels (a lone free shovel is lost) | Stomp: 2 free shovels to Cinder (and build) once per round |
-| Skyweavers | Dune | Ride one space further for 1 more Sage (+4 points); ride reach counts for the network | Rides may cross 2 spaces |
-| Sandriders | Dune | 3 starting Cottages | Dust storm: turn a neighbouring space into Dune for free (and build) once per round |
+| Hearthfolk | Plains | +1 point for every shovel used; improving Digging costs only 1 Coin (plus 2 Workers and 1 Sage) | 3 free shovels at once; may build a Cottage on one of those spaces |
+| Chanters | Plains | When an opponent takes mana from your building, +1 on a Spirit track of your choice (once per building) | +7 points at once |
+| Mirebrewers | Swamp | Trade 1 point → 1 Coin or 2 Coins → 1 point, any number of times on your turn | +12 mana at once; then +2 mana per shovel used |
+| Mirewardens | Swamp | Transform with Sages instead of Workers (1 per step, +2 points per step); no Digging upgrades; start with 1 Sage | Trade up to 3 Workers for Sages at once |
+| Tidecallers | Lakes | A Town may join structures across one river space; Sailing starts at 1, max 5 (levels 2–5 score 2, 3, 4, 5 points) | +1 Sailing for free at once |
+| Shoalkin | Lakes | +3 Workers per Town founded | Bustle: upgrade a Cottage to a Market for free once per round |
+| Grovekin | Forest | — | A Blessing at once; +2 on a Spirit track once per round |
+| Thornweavers | Forest | +5 points per Town founded | Wild ride: a free Cottage on any empty Forest once per round |
+| Bridgewrights | Mountains | Build a Bridge for 2 Workers as an action, any number of times | On passing, +3 points per Bridge joining two of your structures |
+| Deepdelvers | Mountains | Tunnel one space further for 2 more Workers (+4 points); tunnel reach counts for the network; no Sailing | Tunnelling costs 1 Worker |
+| Riftmages | Wasteland | One starting Cottage, placed last (start with 4 Workers); 2 Blessings per Shrine/Oracle | Rift: a double turn once per round |
+| Ashtitans | Wasteland | Turning a space into Wasteland always takes exactly 2 shovels (a lone free shovel is lost) | Stomp: 2 free shovels to Wasteland (and build) once per round |
+| Skyweavers | Desert | Ride one space further for 1 more Sage (+4 points); ride reach counts for the network; no Sailing; Digging improves only once | Rides may cross 2 spaces |
+| Sandriders | Desert | 3 starting Cottages | Dust storm: turn a neighbouring space into Desert for free (and build) once per round |
 
-Unless the table says otherwise, every people starts with 3 Workers, 15 Coins, 12 mana (5 in pool I, 7 in
-pool II) and a few steps on the Spirit tracks. The Citadel and the Oracle
-cost 4 Workers and 6 Coins for every people.
+Most peoples start with 3 Workers, 15 Coins, no Sages and 12 mana (5 in pool I, 7 in pool II),
+plus a few steps on the Spirit tracks. These start differently:
+
+| People | Workers | Coins | Sages | Mana (I / II) |
+|---|---|---|---|---|
+| Hearthfolk | 3 | 15 | 0 | 3 / 9 |
+| Mirewardens | 1 | 15 | 1 | 5 / 7 |
+| Tidecallers | 3 | 15 | 0 | 3 / 9 |
+| Shoalkin | 8 | 20 | 0 | 3 / 9 |
+| Bridgewrights | 2 | 10 | 0 | 3 / 9 |
+| Riftmages | 4 | 15 | 0 | 5 / 7 |
+| Skyweavers | 3 | 15 | 0 | 7 / 5 |
+| Sandriders | 2 | 15 | 0 | 5 / 7 |
+
+### Structure costs and income
+
+Standard costs: Cottage 1 Worker + 2 Coins; Market 2 Workers + 6 Coins (3 Coins next to an
+opponent's structure); Shrine 2 Workers + 5 Coins; Citadel and Oracle 4 Workers + 6 Coins each.
+
+Standard income each round: 1 Worker, plus 1 Worker per Cottage (the 8th pays nothing);
+2 Coins per Market, with 1, 1, 2, 2 mana for the 1st to 4th; 1 Sage per Shrine and for the Oracle;
+2 mana for the Citadel.
+
+These peoples differ (a Market next to an opponent always costs half the Coins shown):
+
+| People | Costs that differ | Income that differs |
+|---|---|---|
+| Grovekin | Oracle 4W 8C | — |
+| Mirebrewers | — | Markets 2, 2, 3, 4 Coins and 1 mana each; Citadel 6 Coins (no mana) |
+| Mirewardens | Oracle 4W 10C | Oracle 2 Sages |
+| Hearthfolk | Citadel 4W 8C | — |
+| Chanters | Citadel 4W 8C, Oracle 4W 8C | — |
+| Bridgewrights | Cottage 1W 1C, Market 1W 4C, Shrine 1W 4C, Citadel 3W 6C, Oracle 3W 6C | No base Worker; Cottages 1, 1, 0, 1, 1, 0, 1, 1 Workers; Shrines 1 Sage, 5 mana, 1 Sage |
+| Deepdelvers | — | Markets 3, 2, 2, 3 Coins |
+| Tidecallers | Oracle 4W 8C | Citadel 4 mana |
+| Shoalkin | Cottage 2W 3C, Market 3W 8C, Shrine 3W 6C, Citadel 5W 8C, Oracle 5W 8C | Base 2 Workers; Markets 2, 2, 2, 3 Coins and 2 mana each; Citadel 4 mana; Oracle 2 Sages |
+| Riftmages | Citadel 4W 4C, Oracle 4W 8C | Citadel 2 Workers (no mana) |
+| Ashtitans | — | Citadel 4 mana |
+| Skyweavers | Citadel 4W 10C | Citadel 1 Sage (no mana) |
+| Sandriders | Citadel 4W 8C | Markets 2, 2, 3, 4 Coins and 1 mana each |
 
 ## Files
 
