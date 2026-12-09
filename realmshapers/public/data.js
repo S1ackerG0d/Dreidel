@@ -300,8 +300,8 @@
     { id: 'f7', spirit: 'stone', steps: 2, copies: 3, income: { workers: 1, mana: 1 }, text: '+2 Stone; +1 Worker, +1 mana income' },
     { id: 'f8', spirit: 'gale', steps: 2, copies: 3, income: { mana: 4 }, text: '+2 Gale; +4 mana income' },
     { id: 'f9', spirit: 'flame', steps: 1, copies: 3, income: { coins: 3 }, text: '+1 Flame; +3 Coins income' },
-    { id: 'f10', spirit: 'tide', steps: 1, copies: 3, marketVp: 3, text: '+1 Tide; +3 points per Market built' },
-    { id: 'f11', spirit: 'stone', steps: 1, copies: 3, cottageVp: 2, text: '+1 Stone; +2 points per Cottage built' },
+    { id: 'f10', spirit: 'tide', steps: 1, copies: 3, marketVp: 3, text: '+1 Tide; +3 points whenever you build a Market' },
+    { id: 'f11', spirit: 'stone', steps: 1, copies: 3, cottageVp: 2, text: '+1 Stone; +2 points whenever you build a Cottage' },
     { id: 'f12', spirit: 'gale', steps: 1, copies: 3, passMarkets: [0, 2, 3, 3, 4], text: '+1 Gale; on passing, 2/3/3/4 points for 1/2/3/4 Markets' },
   ];
   const BLESSING = Object.fromEntries(BLESSINGS.map((b) => [b.id, b]));

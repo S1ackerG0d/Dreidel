@@ -435,7 +435,7 @@ function startRound() {
 }
 
 function goalText(g) {
-  const what = { cottage: 'Cottage', market: 'Market', great: 'Citadel/Oracle', shovel: 'shovel used', town: 'Town founded' }[g.build];
+  const what = { cottage: 'Cottage built', market: 'Market built', great: 'Citadel/Oracle built', shovel: 'shovel used', town: 'Town founded' }[g.build];
   return `${g.vp} points per ${what}`;
 }
 function goalNow() { return RS.GOAL[game.goals[game.round - 1]]; }
