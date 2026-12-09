@@ -33,7 +33,10 @@ async function act(type, extra, keepUi) {
   const r = await action(type, extra);
   $('play-error').textContent = r.error || '';
   if (!r.error && !keepUi) { sel = null; mode = null; spiritPick = null; passing = false; }
-  if (r.error) render();
+  // The server pushes the new state over SSE before it answers this request,
+  // so that render may still have shown the old mode (e.g. "pick a bridge
+  // spot"); draw again now that the mode is cleared.
+  if (state) render();
   return r;
 }
 
