@@ -552,8 +552,8 @@ function renderMe() {
     } else {
       h += '<p class="hint">Tap a highlighted space to build, transform or upgrade — or:</p><div class="acts">';
       const sailMax = f.sailingMax;
-      if (sailMax) h += `<button data-act="sailing" ${p.sailing >= sailMax || !canPay(p, RS.COSTS.sailing) ? 'disabled' : ''}>⛵ Sailing ${p.sailing}→${p.sailing + 1} <span class="cost">${costStr(RS.COSTS.sailing)} · +${p.sailing + 2} pts</span></button>`;
-      if (f.diggingMax) h += `<button data-act="digging" ${p.digging >= f.diggingMax || !canPay(p, RS.COSTS.digging) ? 'disabled' : ''}>⛏ Digging (shovel ${p.digRate}→${RS.DIG_RATES[p.digging + 1] || '–'}👷) <span class="cost">${costStr(RS.COSTS.digging)} · +6 pts</span></button>`;
+      if (sailMax) h += `<button data-act="sailing" ${p.sailing >= sailMax || !canPay(p, RS.COSTS.sailing) ? 'disabled' : ''}>⛵ Sailing ${p.sailing}→${p.sailing + 1} <span class="cost">${costStr(RS.COSTS.sailing)} · +${f.sailingVp[p.sailing + 1] ?? 0} pts</span></button>`;
+      if (f.diggingMax) h += `<button data-act="digging" ${p.digging >= f.diggingMax || !canPay(p, f.diggingCost) ? 'disabled' : ''}>⛏ Digging (shovel ${p.digRate}→${RS.DIG_RATES[p.digging + 1] || '–'}👷) <span class="cost">${costStr(f.diggingCost)} · +6 pts</span></button>`;
       if (p.faction === 'bridgewrights') h += `<button data-wright-bridge ${p.bridgesLeft <= 0 || p.workers < 2 ? 'disabled' : ''}>🌉 Bridge <span class="cost">2👷</span></button>`;
       const boon = p.boon && RS.BOON[p.boon];
       if (boon && boon.action === 'shovel') h += `<button data-mode="boon" ${p.used.boon ? 'disabled' : ''}>📜 Boon: 1 free shovel</button>`;

@@ -59,7 +59,6 @@
   // Structure costs and income are per faction (see STD and FACTIONS below).
   const COSTS = {
     sailing: { sages: 1, coins: 4 },
-    digging: { workers: 2, coins: 5, sages: 1 },
   };
   const DIG_RATES = [3, 2, 1]; // workers per shovel at digging level 0/1/2
   const DIGGING_VP = 6;
@@ -71,6 +70,8 @@
     start: { workers: 3, coins: 15, sages: 0, mana: [5, 7, 0] },
     cottages: 2, // starting Cottages
     sailing: 0, sailingMax: 3, digging: 0, diggingMax: 2,
+    sailingVp: [0, 2, 3, 4], // points for reaching Sailing level 1, 2, 3
+    diggingCost: { workers: 2, coins: 5, sages: 1 },
     // What each structure costs to build or upgrade to. A Market costs half
     // the Coins (marketNear) when an opponent's structure is directly adjacent.
     costs: {
@@ -102,6 +103,7 @@
       ...STD, name: 'Hearthfolk', home: 'plains', spirits: { stone: 1, gale: 1 },
       costs: costs({ citadel: { workers: 4, coins: 8 } }),
       start: { ...STD.start, mana: [3, 9, 0] },
+      diggingCost: { workers: 2, coins: 1, sages: 1 },
       blurb: 'Homely farming folk who never tire of turning the soil.',
       ability: 'Diggers at heart: +1 point for every shovel you use, however you get it.',
       citadelText: 'Citadel — Plough day: immediately and once, take 3 free shovels to use following the usual rules. You may build a Cottage (paying for it) on exactly one of the spaces you transform with them.',
@@ -134,7 +136,7 @@
       ...STD, name: 'Tidecallers', home: 'lakes', spirits: { tide: 2 },
       costs: costs({ oracle: { workers: 4, coins: 8 } }), income: income({ citadel: { mana: [0, 4] } }),
       start: { ...STD.start, mana: [3, 9, 0] },
-      sailing: 1, sailingMax: 5,
+      sailing: 1, sailingMax: 5, sailingVp: [0, 0, 2, 3, 4, 5],
       blurb: 'Boat-dwellers of the lakes who go wherever water flows.',
       ability: 'River towns: when founding a Town, your structures may be joined across one river space. Seafarers: start with Sailing 1; Sailing can be raised to 5.',
       citadelText: 'Citadel — High tide: immediately and once, raise Sailing by 1 for free (and score its points).',
@@ -213,10 +215,11 @@
     // — Desert —
     skyweavers: {
       ...STD, name: 'Skyweavers', home: 'desert', spirits: { flame: 1, gale: 1 },
+      sailingMax: 0, diggingMax: 1,
       costs: costs({ citadel: { workers: 4, coins: 10 } }), income: income({ citadel: { sages: [0, 1] } }),
       start: { ...STD.start, mana: [7, 5, 0] },
       blurb: 'Desert mystics who fly over obstacles on woven carpets.',
-      ability: 'Sky ride: when you transform or build, you may reach one space further (across one land or river space) by paying 1 more Sage; +4 points each time. Sky-reachable structures count as connected in the final network scoring.',
+      ability: 'Sky ride: when you transform or build, you may reach one space further (across one land or river space) by paying 1 more Sage; +4 points each time. Sky-reachable structures count as connected in the final network scoring. You have no Sailing, and can improve Digging only once.',
       citadelText: 'Citadel — Long flight: a sky ride may now cross 2 spaces (land, river or one of each).',
     },
     sandriders: {

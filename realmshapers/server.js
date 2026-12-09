@@ -211,6 +211,7 @@ function directFor(h, pid) { return HEX[h].nb.concat(bridgePartners(h, pid)); }
 // Sailing for this round: a boon's bonus applies to the round it is held, i.e.
 // the round after it was taken on passing (or round 1 for the starting boon).
 function sailingOf(p) {
+  if (!fac(p).sailingMax) return 0; // peoples without Sailing get nothing from a Sailing boon
   let s = p.sailing;
   if (p.boon && RS.BOON[p.boon].sailing) s += RS.BOON[p.boon].sailing;
   return s;
@@ -656,8 +657,8 @@ function citadelBuilt(p) {
     case 'tidecallers':
       if (p.sailing < fac(p).sailingMax) {
         p.sailing++;
-        p.vp += p.sailing + 1;
-        addLog(`${p.name}'s High tide: Sailing rises to ${p.sailing} (+${p.sailing + 1} points).`);
+        p.vp += fac(p).sailingVp[p.sailing];
+        addLog(`${p.name}'s High tide: Sailing rises to ${p.sailing} (+${fac(p).sailingVp[p.sailing]} points).`);
       }
       break;
     case 'grovekin':
@@ -821,7 +822,7 @@ function doSailing(p) {
   if (!canPay(p, cost)) return { error: needText(p, cost) };
   pay(p, cost);
   p.sailing++;
-  const vp = p.sailing + 1;
+  const vp = fac(p).sailingVp[p.sailing];
   p.vp += vp;
   addLog(`${p.name} raises Sailing to ${p.sailing} (+${vp} points).`);
   return {};
@@ -830,7 +831,7 @@ function doSailing(p) {
 function doDigging(p) {
   if (!fac(p).diggingMax) return { error: `The ${fac(p).name} cannot improve Digging.` };
   if (p.digging >= fac(p).diggingMax) return { error: 'Your Digging is already at its best.' };
-  const cost = RS.COSTS.digging;
+  const cost = fac(p).diggingCost;
   if (!canPay(p, cost)) return { error: needText(p, cost) };
   pay(p, cost);
   p.digging++;

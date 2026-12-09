@@ -285,6 +285,36 @@ function landChain(len) {
 }
 
 {
+  // Digging and Sailing follow each faction's track.
+  const [a, b] = newTable(['Ann', 'Bob'], ['hearthfolk', 'tidecallers']);
+  placeAll();
+  const pa = P(a), pb = P(b);
+  giveTurn(a);
+  pa.workers = 5; pa.coins = 5; pa.sages = 1;
+  check(ok(act({ type: 'digging', playerId: a })), 'Hearthfolk improve Digging');
+  check(pa.workers === 3 && pa.coins === 4 && pa.sages === 0, 'Hearthfolk Digging costs 2 Workers, 1 Coin, 1 Sage');
+  giveTurn(b);
+  pb.sages = 1; pb.coins = 4;
+  const vp = pb.vp;
+  check(ok(act({ type: 'sailing', playerId: b })) && pb.sailing === 2 && pb.vp === vp + 2, 'Tidecallers reach Sailing 2 for 2 points');
+  check(RS.FACTIONS.tidecallers.sailingVp[5] === 5 && RS.FACTIONS.hearthfolk.sailingVp[3] === 4, 'Sailing points per level');
+}
+{
+  const [a, b] = newTable(['Ann', 'Bob'], ['skyweavers', 'deepdelvers']);
+  placeAll();
+  const pa = P(a), pb = P(b);
+  giveTurn(a);
+  pa.workers = 10; pa.coins = 20; pa.sages = 5;
+  check(!ok(act({ type: 'sailing', playerId: a })), 'Skyweavers have no Sailing');
+  check(ok(act({ type: 'digging', playerId: a })), 'Skyweavers improve Digging once');
+  giveTurn(a);
+  check(!ok(act({ type: 'digging', playerId: a })), 'but not twice');
+  const sailBoon = Object.keys(RS.BOON).find((id) => RS.BOON[id].sailing);
+  pa.boon = sailBoon; pb.boon = sailBoon;
+  check(srv.sailingOf(pa) === 0 && srv.sailingOf(pb) === 0, 'a Sailing boon does nothing without Sailing');
+}
+
+{
   // Boons pay out at once when taken and are never part of income.
   const [a, b] = newTable(['Ann', 'Bob'], ['hearthfolk', 'mirewardens']);
   placeAll();

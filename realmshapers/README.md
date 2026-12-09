@@ -32,7 +32,7 @@ eight round goals are drawn at random.
 
 | Action | Cost |
 |---|---|
-| **Transform & build.** Change a reachable space toward your home terrain, then optionally build a Cottage on it | 1 shovel per step around the terrain cycle (max 3). A shovel costs 3/2/1 Workers depending on your Digging. A Cottage is 1 Worker + 2 Coins |
+| **Transform & build.** Change a reachable space toward your home terrain, then optionally build a Cottage on it | 1 shovel per step around the terrain cycle (max 3). A shovel costs 3/2/1 Workers depending on your Digging. A Cottage is 1 Worker + 2 Coins for most peoples |
 | **Upgrade** a Cottage to a Market | 2 Workers + 6 Coins (3 Coins if an opponent is directly next to it) |
 | **Upgrade** a Market to a Shrine (+ a Blessing) or your Citadel (unlocks your people's power) | Shrine 2 Workers + 5 Coins; Citadel depends on your people |
 | **Upgrade** a Shrine to the Oracle (+ a Blessing) | depends on your people |
@@ -47,7 +47,7 @@ eight round goals are drawn at random.
 round; your starting boon applies to round 1. The Workers, Coins, Sages or
 mana on it are paid the moment you take it. Its Sailing bonus or special
 action works during that following round, and its "on passing" points are
-scored when you pass at the end of it.
+scored when you pass at the end of it. A Sailing bonus does nothing for peoples without Sailing.
 
 **Conversions** are free on your turn:
 - 5 mana → Sage
@@ -92,11 +92,11 @@ Ties split the points, rounded down.
 
 | People | Home | Ability | Citadel |
 |---|---|---|---|
-| Hearthfolk | Plains | +1 point for every shovel used | 3 free shovels at once; may build a Cottage on one of those spaces |
+| Hearthfolk | Plains | +1 point for every shovel used; improving Digging costs only 1 Coin (plus 2 Workers and 1 Sage) | 3 free shovels at once; may build a Cottage on one of those spaces |
 | Chanters | Plains | When an opponent takes mana from your building, +1 on a Spirit track of your choice (once per building) | +7 points at once |
 | Mirebrewers | Swamp | Trade 1 point → 1 Coin or 2 Coins → 1 point, any number of times on your turn | +12 mana at once; then +2 mana per shovel used |
 | Mirewardens | Swamp | Transform with Sages instead of Workers (1 per step, +2 points per step); no Digging upgrades; start with 1 Sage | Trade up to 3 Workers for Sages at once |
-| Tidecallers | Lakes | A Town may join structures across one river space; Sailing starts at 1, max 5 | +1 Sailing for free at once |
+| Tidecallers | Lakes | A Town may join structures across one river space; Sailing starts at 1, max 5 (levels 2–5 score 2, 3, 4, 5 points) | +1 Sailing for free at once |
 | Shoalkin | Lakes | +3 Workers per Town founded | Bustle: upgrade a Cottage to a Market for free once per round |
 | Grovekin | Forest | — | A Blessing at once; +2 on a Spirit track once per round |
 | Thornweavers | Forest | +5 points per Town founded | Wild ride: a free Cottage on any empty Forest once per round |
@@ -104,7 +104,7 @@ Ties split the points, rounded down.
 | Deepdelvers | Mountains | Tunnel one space further for 2 more Workers (+4 points); tunnel reach counts for the network; no Sailing | Tunnelling costs 1 Worker |
 | Riftmages | Wasteland | One starting Cottage, placed last (start with 4 Workers); 2 Blessings per Shrine/Oracle | Rift: a double turn once per round |
 | Ashtitans | Wasteland | Turning a space into Wasteland always takes exactly 2 shovels (a lone free shovel is lost) | Stomp: 2 free shovels to Wasteland (and build) once per round |
-| Skyweavers | Desert | Ride one space further for 1 more Sage (+4 points); ride reach counts for the network | Rides may cross 2 spaces |
+| Skyweavers | Desert | Ride one space further for 1 more Sage (+4 points); ride reach counts for the network; no Sailing; Digging improves only once | Rides may cross 2 spaces |
 | Sandriders | Desert | 3 starting Cottages | Dust storm: turn a neighbouring space into Desert for free (and build) once per round |
 
 Most peoples start with 3 Workers, 15 Coins, no Sages and 12 mana (5 in pool I, 7 in pool II),
