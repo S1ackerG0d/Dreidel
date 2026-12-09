@@ -208,3 +208,4 @@ button.tile:hover { border-color: var(--accent); }
 table.final { border-collapse: collapse; width: 100%; font-size: 0.9rem; margin-bottom: 0.6rem; }
 table.final th, table.final td { padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--line); text-align: center; }
 table.final td:first-child, table.final th:first-child { text-align: left; }
+.faction.mine { margin-top: 0.4rem; }
