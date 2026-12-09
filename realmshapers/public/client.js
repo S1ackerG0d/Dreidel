@@ -91,7 +91,7 @@ function rewardStr(r) {
   if (r.shovels) parts.push(`${r.shovels}⛏`);
   return parts.join(' ');
 }
-const goalWhat = { cottage: 'Cottage', market: 'Market', great: 'Citadel / Oracle', shovel: 'shovel used', town: 'Town founded' };
+const goalWhat = { cottage: 'Cottage built', market: 'Market built', great: 'Citadel / Oracle built', shovel: 'shovel used', town: 'Town founded' };
 
 const inPlay = () => state && state.phase === 'play';
 const myTurn = () => inPlay() && state.currentId === playerId && !state.pending.length;
