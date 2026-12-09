@@ -155,6 +155,7 @@ function factionCard(f, taken, canPick) {
   return `<div class="faction ${taken ? 'taken' : ''}" style="--fc:${f.color}">
     <div class="fhead"><span class="fdot"></span><b>${f.name}</b> <span class="sub">${t.glyph} ${t.name}</span></div>
     ${factionDetails(f)}
+    ${incomeHtml(null, f)}
     ${taken ? `<p class="taken-by">Taken by ${esc(taken)}</p>` : canPick ? `<button data-faction="${f.id}" class="primary">Choose ${f.name}</button>` : ''}
   </div>`;
 }
@@ -546,13 +547,15 @@ function resStr(r, sign = '') {
     .map(([k, v]) => (k === 'mana' ? `${sign}<span class="mn">${v}</span>` : `${sign}${v}${RES_GLYPH[k]}`));
   return parts.join(' ') || `${sign}0`;
 }
+// p is the player in game; null on the faction picker, where the highlighted
+// boxes are the starting Cottages instead.
 function incomeHtml(p, f) {
   const total = { workers: 0, coins: 0, sages: 0, mana: 0 };
   const add = (r) => { for (const [k, v] of Object.entries(r)) total[k] += v; };
   const rows = RS.BUILDING_IDS.map((type) => {
     const table = f.income[type] || {};
     const len = Math.max(0, ...Object.values(table).map((l) => l.length));
-    const built = p.built[type] || 0;
+    const built = p ? p.built[type] || 0 : type === 'cottage' ? f.cottages : 0;
     const at = (i) => Object.fromEntries(Object.entries(table).map(([k, l]) => [k, l[Math.min(i, l.length - 1)]]));
     const base = at(0);
     const now = at(built);
@@ -565,9 +568,14 @@ function incomeHtml(p, f) {
       steps.push(`<span class="ic ${i <= built ? 'have' : ''}" title="${ordinal(i)} ${RS.BUILDINGS[type].name}">${resStr(step, '+')}</span>`);
     }
     const B = RS.BUILDINGS[type];
+    if (!p) return `<div class="incrow"><span class="incname">${B.glyph} ${B.name}</span><span class="incsteps">${steps.join('')}</span></div>`;
     return `<div class="incrow"><span class="incname">${B.glyph} ${B.name} <span class="sub">${built}/${B.max}</span></span>
       <span class="incsteps">${steps.join('')}</span><span class="incnow">= ${resStr(now)}</span></div>`;
   }).join('');
+  if (!p) {
+    return `<p class="mt"><b>Income</b> <span class="sub">— each box is what one more of that structure adds per round; highlighted: your starting Cottages.</span></p>
+      ${rows}<p class="sub">Starting income: <b>${resStr(total)}</b> per round.</p>`;
+  }
   const blessed = p.blessings.filter((b) => RS.BLESSING[b].income);
   blessed.forEach((b) => add(RS.BLESSING[b].income));
   const bl = blessed.length ? `<div class="incrow"><span class="incname">✨ Blessings</span><span class="incsteps"></span><span class="incnow">= ${resStr(blessed.reduce((r, b) => { for (const [k, v] of Object.entries(RS.BLESSING[b].income)) r[k] = (r[k] || 0) + v; return r; }, {}))}</span></div>` : '';
