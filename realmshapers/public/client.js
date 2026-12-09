@@ -144,7 +144,7 @@ function factionCard(f, taken, canPick) {
     <p class="fblurb">${esc(f.blurb)}</p>
     <p>${esc(f.ability)}</p>
     <p>${esc(f.citadelText)}</p>
-    <p class="sub">Start: ${f.start.workers}👷 ${f.start.coins}🪙${f.start.sages ? ` ${f.start.sages}🧙` : ''} · ${f.cottages} Cottage${f.cottages === 1 ? '' : 's'} · Spirits ${sp} · Sailing ${f.sailingMax ? `${f.sailing} (max ${f.sailingMax})` : 'none'} · Citadel ${costStr(f.citadelCost)} · Oracle ${costStr(f.oracleCost)}</p>
+    <p class="sub">Start: ${f.start.workers}👷 ${f.start.coins}🪙${f.start.sages ? ` ${f.start.sages}🧙` : ''} · Mana ${f.start.mana.join('/')} · ${f.cottages} Cottage${f.cottages === 1 ? '' : 's'} · Spirits ${sp} · Sailing ${f.sailingMax ? `${f.sailing} (max ${f.sailingMax})` : 'none'} · Citadel ${costStr(f.citadelCost)} · Oracle ${costStr(f.oracleCost)}</p>
     ${taken ? `<p class="taken-by">Taken by ${esc(taken)}</p>` : canPick ? `<button data-faction="${f.id}" class="primary">Choose ${f.name}</button>` : ''}
   </div>`;
 }

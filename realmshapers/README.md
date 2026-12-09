@@ -107,9 +107,21 @@ Ties split the points, rounded down.
 | Skyweavers | Dune | Ride one space further for 1 more Sage (+4 points); ride reach counts for the network | Rides may cross 2 spaces |
 | Sandriders | Dune | 3 starting Cottages | Dust storm: turn a neighbouring space into Dune for free (and build) once per round |
 
-Unless the table says otherwise, every people starts with 3 Workers, 15 Coins, 12 mana (5 in pool I, 7 in
-pool II) and a few steps on the Spirit tracks. The Citadel and the Oracle
-cost 4 Workers and 6 Coins for every people.
+Most peoples start with 3 Workers, 15 Coins, no Sages and 12 mana (5 in pool I, 7 in pool II),
+plus a few steps on the Spirit tracks. These start differently:
+
+| People | Workers | Coins | Sages | Mana (I / II) |
+|---|---|---|---|---|
+| Hearthfolk | 3 | 15 | 0 | 3 / 9 |
+| Mirewardens | 1 | 15 | 1 | 5 / 7 |
+| Tidecallers | 3 | 15 | 0 | 3 / 9 |
+| Shoalkin | 8 | 20 | 0 | 3 / 9 |
+| Bridgewrights | 2 | 10 | 0 | 3 / 9 |
+| Riftmages | 4 | 15 | 0 | 5 / 7 |
+| Skyweavers | 3 | 15 | 0 | 7 / 5 |
+| Sandriders | 2 | 15 | 0 | 5 / 7 |
+
+The Citadel and the Oracle cost 4 Workers and 6 Coins for every people.
 
 ## Files
 

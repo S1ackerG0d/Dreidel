@@ -85,6 +85,7 @@
     // — Meadow —
     hearthfolk: {
       ...STD, name: 'Hearthfolk', home: 'meadow', spirits: { stone: 1, gale: 1 },
+      start: { ...STD.start, mana: [3, 9, 0] },
       blurb: 'Homely farming folk who never tire of turning the soil.',
       ability: 'Diggers at heart: +1 point for every shovel you use, however you get it.',
       citadelText: 'Citadel — Plough day: immediately and once, take 3 free shovels to use following the usual rules. You may build a Cottage (paying for it) on exactly one of the spaces you transform with them.',
@@ -104,7 +105,7 @@
     },
     mirewardens: {
       ...STD, name: 'Mirewardens', home: 'bog', spirits: { tide: 1, stone: 1 },
-      start: { ...STD.start, sages: 1 }, diggingMax: 0,
+      start: { ...STD.start, workers: 1, sages: 1 }, diggingMax: 0,
       blurb: 'Hooded keepers of the bog who move the earth with prayer, not muscle.',
       ability: 'Sacred digging: you pay Sages instead of Workers to transform — 1 Sage per step, and each step paid this way gives 2 points. You cannot improve Digging.',
       citadelText: 'Citadel — Ordination: immediately and once, trade up to 3 Workers for 1 Sage each.',
@@ -112,6 +113,7 @@
     // — Tarn —
     tidecallers: {
       ...STD, name: 'Tidecallers', home: 'tarn', spirits: { tide: 2 },
+      start: { ...STD.start, mana: [3, 9, 0] },
       sailing: 1, sailingMax: 5,
       blurb: 'Boat-dwellers of the tarns who go wherever water flows.',
       ability: 'River towns: when founding a Town, your structures may be joined across one river space. Seafarers: start with Sailing 1; Sailing can be raised to 5.',
@@ -119,6 +121,7 @@
     },
     shoalkin: {
       ...STD, name: 'Shoalkin', home: 'tarn', spirits: { flame: 1, tide: 1, stone: 1, gale: 1 },
+      start: { ...STD.start, workers: 8, coins: 20, mana: [3, 9, 0] },
       blurb: 'Teeming shore clans who pour into every new town.',
       ability: 'Swarm: +3 Workers every time you found a Town.',
       citadelText: 'Citadel — Bustle (special action, once per round): upgrade a Cottage to a Market for free.',
@@ -142,6 +145,7 @@
     // — Crag —
     bridgewrights: {
       ...STD, name: 'Bridgewrights', home: 'crag', spirits: {},
+      start: { ...STD.start, workers: 2, coins: 10, mana: [3, 9, 0] },
       blurb: 'Crag engineers who span every river they meet.',
       ability: 'Masons: as an action, build a Bridge for 2 Workers — as many times a round as you like (the mana action still works too).',
       citadelText: 'Citadel — Toll roads: every time you pass, +3 points for each of your Bridges that joins two of your structures.',
@@ -172,13 +176,14 @@
     // — Dune —
     skyweavers: {
       ...STD, name: 'Skyweavers', home: 'dune', spirits: { flame: 1, gale: 1 },
+      start: { ...STD.start, mana: [7, 5, 0] },
       blurb: 'Dune mystics who fly over obstacles on woven carpets.',
       ability: 'Sky ride: when you transform or build, you may reach one space further (across one land or river space) by paying 1 more Sage; +4 points each time. Sky-reachable structures count as connected in the final network scoring.',
       citadelText: 'Citadel — Long flight: a sky ride may now cross 2 spaces (land, river or one of each).',
     },
     sandriders: {
       ...STD, name: 'Sandriders', home: 'dune', spirits: { flame: 1, stone: 1 },
-      cottages: 3,
+      start: { ...STD.start, workers: 2 }, cottages: 3,
       blurb: 'Caravan nomads of the dunes who arrive in force.',
       ability: 'Caravan: you start with 3 Cottages. Place the third after everyone has placed their second (but before the Riftmages).',
       citadelText: 'Citadel — Dust storm (special action, once per round): turn a space directly next to one of your structures into Dune for free (not across a river or bridge), then you may build a Cottage there (paying for it). It is not a shovel.',

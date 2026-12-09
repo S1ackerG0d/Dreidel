@@ -62,6 +62,20 @@ check(RS.TERRAIN_IDS.every((t) => RS.FACTION_IDS.filter((f) => RS.FACTIONS[f].ho
 check(RS.shovelsNeeded('ashtitans', 'dune', 'cinder') === 2 && RS.shovelsNeeded('ashtitans', 'woodland', 'cinder') === 2, 'Ashtitans always need 2 shovels to Cinder');
 check(RS.shovelsNeeded('ashtitans', 'dune', 'meadow') === 1, 'Ashtitans transform to other terrains normally');
 check(RS.BLESSINGS.reduce((s, b) => s + b.copies, 0) === 28, '28 blessing tiles');
+{
+  // Starting Workers, Coins, Sages and mana (pool I, pool II) match the original game's faction boards.
+  const START = {
+    grovekin: [3, 15, 0, 5, 7], thornweavers: [3, 15, 0, 5, 7], mirebrewers: [3, 15, 0, 5, 7],
+    mirewardens: [1, 15, 1, 5, 7], hearthfolk: [3, 15, 0, 3, 9], chanters: [3, 15, 0, 5, 7],
+    bridgewrights: [2, 10, 0, 3, 9], deepdelvers: [3, 15, 0, 5, 7], tidecallers: [3, 15, 0, 3, 9],
+    shoalkin: [8, 20, 0, 3, 9], riftmages: [4, 15, 0, 5, 7], ashtitans: [3, 15, 0, 5, 7],
+    skyweavers: [3, 15, 0, 7, 5], sandriders: [2, 15, 0, 5, 7],
+  };
+  for (const [fid, [w, c, sg, m1, m2]] of Object.entries(START)) {
+    const s = RS.FACTIONS[fid].start;
+    check(s.workers === w && s.coins === c && s.sages === sg && s.mana.join() === [m1, m2, 0].join(), `${fid} starting resources`);
+  }
+}
 
 // ---------------------------------------------------------------------------
 // 2. Setup + targeted rules
