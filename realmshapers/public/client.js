@@ -524,11 +524,12 @@ function manaHtml(m) {
   return `<span class="pools"><span class="pool">I <b>${m[0]}</b></span><span class="pool">II <b>${m[1]}</b></span><span class="pool p3">III <b>${m[2]}</b></span></span>`;
 }
 
-// Next round's income (boons pay out when taken, so they aren't part of it).
+// Next round's income. Until you pass, the boon you will take isn't known yet.
 function incomeText(p) {
   const inc = p.income;
   if (!inc) return 'No more income (last round)';
-  return `Next income: ${inc.workers}👷 ${inc.coins}🪙 ${inc.sages}🧙 ${inc.mana} mana`;
+  const boon = p.passed || state.phase === 'boons' ? '' : ' + next boon';
+  return `Next income: ${inc.workers}👷 ${inc.coins}🪙 ${inc.sages}🧙 ${inc.mana} mana${boon}`;
 }
 
 function renderMe() {
@@ -754,8 +755,8 @@ Shrines and the Oracle give Sages.</p>
 adjacent structures' value (Cottage 1, Market/Shrine 2, Citadel/Oracle 3), paying that minus one in points.</p>
 <p><b>Spirit tracks.</b> Sages advance you 3 or 2 (and stay) or 1 (and return). Passing 3/5/7/10 gives mana. Space 10 needs a Town key,
 and only one player can reach it. End of game: 8/4/2 points for the leaders of each track.</p>
-<p><b>Towns.</b> 4 connected structures worth at least 7 total found a Town (3 if one is the Oracle): take a charter (points + reward) and a key.</p>
-<p><b>Each round</b> you take one action per turn until you pass; the first to pass starts next round. Passing returns your boon and takes a new one.
+<p><b>Towns.</b> 4 connected structures worth at least 7 total found a Town (3 if one is the Oracle): choose one of the Town charters left (points plus a one-off bonus) and take a key.</p>
+<p><b>Each round</b> you take one action per turn until you pass; the first to pass starts next round. Passing returns your boon and takes a new one for next round, whose Income you collect at the start of that round.
 Round goals give points during the round and Spirit rewards at its end.
 End of game: largest connected network scores 18/12/6, and every 3 Coins of leftovers (resources convert to Coins) is a point.</p>`;
 

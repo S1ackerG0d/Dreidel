@@ -76,8 +76,8 @@ check(RS.BLESSINGS.reduce((s, b) => s + b.copies, 0) === 28, '28 blessing tiles'
   placeAll();
   check(game().phase === 'play' && game().round === 1, 'round 1 begins after boons');
   const pa = P(a);
-  // 3 workers start + income (1 base + 2 cottages) = 6, plus any Workers the starting boon paid
-  const boonW = (RS.BOON[pa.boon].gain.workers || 0);
+  // 3 workers start + income (1 base + 2 cottages) = 6, plus the starting boon's Income
+  const boonW = (RS.BOON[pa.boon].income.workers || 0);
   check(pa.workers === 3 + 3 + boonW, 'round-1 income includes cottages and base worker');
 
   check(pa.mana.reduce((s, x) => s + x, 0) === 12, 'mana totals 12 at start');
@@ -235,24 +235,34 @@ function landChain(len) {
 }
 
 {
-  // Boons pay out at once when taken and are never part of income.
-  const [a, b] = newTable(['Ann', 'Bob'], ['hearthfolk', 'mirewardens']);
+  // Boons pay their Income at the start of the round they are held, not when taken.
+  const [a, b] = newTable(['Ann', 'Bob'], ['hearthfolk', 'deepdelvers']);
   placeAll();
   const g = game();
   const pa = P(a);
   g.boons = [{ id: 'b3', coins: 2 }, { id: 'b2', coins: 0 }];
   pa.boon = 'b1'; P(b).boon = 'b9';
   const inc = srv.nextIncome(pa);
-  check(inc.sages === 0 && inc.coins === 0, 'the boon you hold is not in next income');
+  check(inc.sages === 0 && inc.coins === 0, 'the boon you hold is not in next income before passing');
   giveTurn(a);
   const coins = pa.coins;
   check(ok(act({ type: 'pass', playerId: a, boon: 'b3' })), 'pass and take the +6 Coins boon');
-  check(pa.coins === coins + 6 + 2, 'the +6 Coins (and the Coins piled on it) are paid at once');
-  check(srv.nextIncome(pa).coins === 0, 'the new boon is not in next income either');
+  check(pa.coins === coins + 2, 'only the Coins piled on the boon are paid at once');
+  check(srv.nextIncome(pa).coins === 6, 'the new boon is in next income once taken');
+  const before = pa.coins;
+  const expect = srv.nextIncome(pa).coins;
+  for (const p of [pa, P(b)]) for (const sp of RS.SPIRIT_IDS) p.spirit[sp] = 0; // no end-of-round Spirit rewards
+  giveTurn(b);
+  check(ok(act({ type: 'pass', playerId: b, boon: 'b2' })), 'second player passes');
+  check(game().round === 2, 'round 2 begins');
+  check(pa.coins === before + expect, 'the boon\'s Coins arrive in round 2 Income');
+  check(srv.nextIncome(pa).coins === expect - 6, 'the held boon leaves next income until you pass again');
   game().round = RS.ROUNDS;
   check(srv.nextIncome(pa) === null, 'no next income in the last round');
   pa.boon = 'b4'; // taken on passing in round 5, so it applies to round 6
   check(srv.sailingOf(pa) === pa.sailing + 1, 'the Sailing boon works in round 6 too');
+  P(b).boon = 'b4';
+  check(srv.sailingOf(P(b)) === 0, 'the Sailing boon is no use to Deepdelvers');
 }
 
 {

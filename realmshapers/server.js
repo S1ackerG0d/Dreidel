@@ -171,7 +171,8 @@ function addIncome(total, r) {
   for (const k of ['workers', 'coins', 'sages', 'mana']) total[k] += r[k] || 0;
 }
 
-function income(p) {
+// withBoon: also count the Income on the boon the player holds.
+function income(p, withBoon) {
   const f = fac(p);
   const t = { workers: 0, coins: 0, sages: 0, mana: 0 };
   t.workers += 1 + Math.min(p.built.cottage, 7);
@@ -179,14 +180,17 @@ function income(p) {
   t.sages += p.built.shrine + p.built.oracle;
   if (p.built.citadel) addIncome(t, f.citadelIncome);
   for (const b of p.blessings) if (RS.BLESSING[b].income) addIncome(t, RS.BLESSING[b].income);
+  if (withBoon && p.boon) addIncome(t, RS.BOON[p.boon].income);
   return t;
 }
 
 // What a player will collect at the start of the next round, or null in the
-// last round. Boons pay out when taken, so they are never part of income.
+// last round. The boon only counts once it is the one for next round: the
+// starting boon, or the one taken on passing (the boon held before passing is
+// returned, and the next one isn't chosen yet).
 function nextIncome(p) {
   if (game.round >= RS.ROUNDS) return null;
-  return income(p);
+  return income(p, game.phase === 'boons' || game.passed.includes(p.id));
 }
 
 // ---------------------------------------------------------------------------
@@ -210,9 +214,10 @@ function directFor(h, pid) { return HEX[h].nb.concat(bridgePartners(h, pid)); }
 
 // Sailing for this round: a boon's bonus applies to the round it is held, i.e.
 // the round after it was taken on passing (or round 1 for the starting boon).
+// Peoples without Sailing get nothing from it.
 function sailingOf(p) {
   let s = p.sailing;
-  if (p.boon && RS.BOON[p.boon].sailing) s += RS.BOON[p.boon].sailing;
+  if (p.boon && RS.BOON[p.boon].sailing && fac(p).sailingMax) s += RS.BOON[p.boon].sailing;
   return s;
 }
 function digRate(p) { return RS.DIG_RATES[p.digging]; }
@@ -388,8 +393,7 @@ function takeBoon(p, boonId) {
   if (idx === -1) return { error: 'That boon is not available.' };
   const [b] = game.boons.splice(idx, 1);
   p.boon = b.id;
-  if (b.coins) p.coins += b.coins;
-  grant(p, RS.BOON[b.id].gain); // paid at once, not as income
+  if (b.coins) p.coins += b.coins; // piled-on Coins are taken at once; the boon itself pays in Income
   return { coins: b.coins };
 }
 
@@ -424,7 +428,7 @@ function startRound() {
   addLog(`— Round ${game.round} of ${RS.ROUNDS} — goal: ${goalText(goal)}.`);
   for (const pid of game.order) {
     const p = findPlayer(pid);
-    const inc = income(p);
+    const inc = income(p, true);
     p.workers += inc.workers;
     p.coins += inc.coins;
     const s = gainSages(p, inc.sages);

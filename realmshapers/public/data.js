@@ -225,20 +225,21 @@
   ];
   const MANA_ACTION = Object.fromEntries(MANA_ACTIONS.map((a) => [a.id, a]));
 
-  // Boons: taken when passing and applied to the following round (the starting
-  // boon applies to round 1). `gain` is paid at once when the boon is taken;
-  // Sailing and special actions work during the following round; `pass` points
-  // are scored when passing at the end of it.
+  // Boons: taken when passing and held for the following round (the starting
+  // boon is held for round 1). `income` is collected in that round's Income
+  // phase; Sailing and special actions work during that round; `pass` points
+  // are scored when passing at its end, as the boon is returned. Coins piled on
+  // an unclaimed boon are taken at once.
   const BOONS = [
-    { id: 'b1', gain: { sages: 1 }, text: '+1 Sage' },
-    { id: 'b2', gain: { workers: 1, mana: 3 }, text: '+1 Worker, +3 mana' },
-    { id: 'b3', gain: { coins: 6 }, text: '+6 Coins' },
-    { id: 'b4', gain: { mana: 3 }, sailing: 1, text: '+3 mana; Sailing +1 next round' },
-    { id: 'b5', gain: { coins: 2 }, action: 'shovel', text: '+2 Coins; special action: 1 free shovel' },
-    { id: 'b6', gain: { coins: 4 }, action: 'spirit', text: '+4 Coins; special action: +1 on a Spirit track' },
-    { id: 'b7', gain: { coins: 2 }, pass: 'cottage', text: '+2 Coins; on passing, 1 point per Cottage' },
-    { id: 'b8', gain: { workers: 1 }, pass: 'market', text: '+1 Worker; on passing, 2 points per Market' },
-    { id: 'b9', gain: { workers: 2 }, pass: 'great', text: '+2 Workers; on passing, 4 points each for your Citadel and Oracle' },
+    { id: 'b1', income: { sages: 1 }, text: 'Income: +1 Sage' },
+    { id: 'b2', income: { workers: 1, mana: 3 }, text: 'Income: +1 Worker and +3 mana' },
+    { id: 'b3', income: { coins: 6 }, text: 'Income: +6 Coins' },
+    { id: 'b4', income: { mana: 3 }, sailing: 1, text: 'Income: +3 mana. This round only, Sailing +1 (not for final scoring; no use to peoples without Sailing)' },
+    { id: 'b5', income: { coins: 2 }, action: 'shovel', text: 'Income: +2 Coins. Special action: transform with 1 free shovel (buy more shovels as usual)' },
+    { id: 'b6', income: { coins: 4 }, action: 'spirit', text: 'Income: +4 Coins. Special action: +1 on a Spirit track of your choice' },
+    { id: 'b7', income: { coins: 2 }, pass: 'cottage', text: 'Income: +2 Coins. When returned on passing: 1 point per Cottage on the board' },
+    { id: 'b8', income: { workers: 1 }, pass: 'market', text: 'Income: +1 Worker. When returned on passing: 2 points per Market on the board' },
+    { id: 'b9', income: { workers: 2 }, pass: 'great', text: 'Income: +2 Workers. When returned on passing: 4 points if you have built your Citadel, and 4 points if you have built your Oracle' },
   ];
   const BOON = Object.fromEntries(BOONS.map((b) => [b.id, b]));
 
@@ -273,13 +274,14 @@
   ];
   const GOAL = Object.fromEntries(GOALS.map((g) => [g.id, g]));
 
-  // Town charters: one-off rewards for founding a Town (two of each).
+  // Town charters: two of each. When founding a Town, choose one of those left;
+  // it gives a one-off bonus at once (several copies of the same one are fine).
   const CHARTERS = [
-    { id: 't1', vp: 9, reward: { sages: 1 }, text: '9 points + 1 Sage' },
-    { id: 't2', vp: 8, reward: { spirits: 1 }, text: '8 points + 1 step on every Spirit track' },
-    { id: 't3', vp: 7, reward: { workers: 2 }, text: '7 points + 2 Workers' },
-    { id: 't4', vp: 6, reward: { mana: 8 }, text: '6 points + 8 mana' },
-    { id: 't5', vp: 5, reward: { coins: 6 }, text: '5 points + 6 Coins' },
+    { id: 't1', vp: 9, reward: { sages: 1 }, text: '9 points and 1 Sage' },
+    { id: 't2', vp: 8, reward: { spirits: 1 }, text: '8 points and 1 step forward on each of the 4 Spirit tracks' },
+    { id: 't3', vp: 7, reward: { workers: 2 }, text: '7 points and 2 Workers' },
+    { id: 't4', vp: 6, reward: { mana: 8 }, text: '6 points and gain 8 mana' },
+    { id: 't5', vp: 5, reward: { coins: 6 }, text: '5 points and 6 Coins' },
   ];
   const CHARTER = Object.fromEntries(CHARTERS.map((c) => [c.id, c]));
 

@@ -23,7 +23,7 @@ eight round goals are drawn at random.
 ## A round
 
 1. **Income.** Workers from Cottages, Coins and mana from Markets, Sages from
-   Shrines and the Oracle, plus whatever your blessings and Citadel give.
+   Shrines and the Oracle, plus whatever your boon, blessings and Citadel give.
 2. **Actions.** Take turns doing one action each until everyone has passed.
 3. **Spirit rewards.** The round goal pays out for each player's progress on
    its Spirit track. This doesn't happen in round 6.
@@ -43,11 +43,21 @@ eight round goals are drawn at random.
 | **Special action** from a boon, a blessing or your Citadel | — |
 | **Pass.** Return your boon and take a new one with any Coins piled on it. The first to pass starts next round | — |
 
-**Boons.** You take a boon when you pass, and it applies to the following
-round; your starting boon applies to round 1. The Workers, Coins, Sages or
-mana on it are paid the moment you take it. Its Sailing bonus or special
-action works during that following round, and its "on passing" points are
-scored when you pass at the end of it.
+**Boons.** You take a boon when you pass and hold it for the following
+round; your starting boon is held for round 1. Any Coins piled on it are
+yours at once. Everything else works in the round you hold it:
+
+| Boon | Effect |
+|---|---|
+| Sage | Income: +1 Sage |
+| Worker & mana | Income: +1 Worker and +3 mana |
+| Coins | Income: +6 Coins |
+| Sailing | Income: +3 mana. Sailing +1 for this round only (it doesn't count for the final scoring, and peoples without Sailing get nothing from it) |
+| Shovel | Income: +2 Coins. Special action: transform with 1 free shovel. Pay Workers as usual if you need more shovels (the Mirewardens pay Sages) |
+| Spirit | Income: +4 Coins. Special action: +1 on a Spirit track of your choice |
+| Cottages | Income: +2 Coins. When you return it on passing, 1 point per Cottage on the board |
+| Markets | Income: +1 Worker. When you return it on passing, 2 points per Market on the board |
+| Great buildings | Income: +2 Workers. When you return it on passing, 4 points if you have built your Citadel and 4 more if you have built your Oracle |
 
 **Conversions** are free on your turn:
 - 5 mana → Sage
@@ -73,8 +83,17 @@ everyone else is asked.
 
 **Towns.** You found a Town when 4 of your structures are directly connected
 and their values total at least 7. If one of them is the Oracle, 3 structures
-are enough. Founding a Town gives you a charter (points plus a reward) and a
-key. Space 10 of a Spirit track needs a key, and only one player can stand
+are enough. Founding a Town gives you a key, and you choose one of the Town
+charters that are left. There are two of each, and you may hold more than one
+of the same kind. Each pays a one-off bonus at once:
+
+| Charter | Bonus |
+|---|---|
+| 9 points | + 1 Sage |
+| 8 points | + 1 step forward on each of the 4 Spirit tracks |
+| 7 points | + 2 Workers |
+| 6 points | + 8 mana |
+| 5 points | + 6 Coins | Space 10 of a Spirit track needs a key, and only one player can stand
 there.
 
 ## End of the game
