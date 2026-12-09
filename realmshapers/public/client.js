@@ -15,6 +15,7 @@ let sel = null;        // selected hex id
 let mode = null;       // null | { kind: 'shovel', source } | { kind: 'bridge', via } | { kind: 'storm' } | { kind: 'wildride' } | { kind: 'bustle' }
 let spiritPick = null; // null | { which } — choosing a track for a special action
 let passing = false;   // choosing a boon to pass with
+const openPanels = new Set(); // data-keep ids of <details> the player opened (kept across re-renders)
 
 // ---------------------------------------------------------------------------
 // Networking
@@ -33,7 +34,10 @@ async function act(type, extra, keepUi) {
   const r = await action(type, extra);
   $('play-error').textContent = r.error || '';
   if (!r.error && !keepUi) { sel = null; mode = null; spiritPick = null; passing = false; }
-  if (r.error) render();
+  // The server pushes the new state over SSE before it answers this request,
+  // so that render may still have shown the old mode (e.g. "pick a bridge
+  // spot"); draw again now that the mode is cleared.
+  if (state) render();
   return r;
 }
 
@@ -136,16 +140,21 @@ function renderLobby() {
     `<li>${esc(p.name)}${p.id === state.hostId ? ' <span class="tag">admin</span>' : ''}${p.id === playerId ? ' <span class="tag you">you</span>' : ''}</li>`).join('');
 }
 
-function factionCard(f, taken, canPick) {
-  const t = RS.TERRAIN[f.home];
+// The faction's rules text, as shown when picking — reused in the in-game card.
+function factionDetails(f) {
   const sp = Object.entries(f.spirits || {}).map(([s, n]) => `${RS.SPIRIT[s].glyph}${n}`).join(' ') || '—';
-  return `<div class="faction ${taken ? 'taken' : ''}" style="--fc:${f.color}">
-    <div class="fhead"><span class="fdot"></span><b>${f.name}</b> <span class="sub">${t.glyph} ${t.name}</span></div>
-    <p class="fblurb">${esc(f.blurb)}</p>
+  return `<p class="fblurb">${esc(f.blurb)}</p>
     <p>${esc(f.ability)}</p>
     <p>${esc(f.citadelText)}</p>
     <p class="sub">Start: ${f.start.workers}👷 ${f.start.coins}🪙${f.start.sages ? ` ${f.start.sages}🧙` : ''} · Mana ${f.start.mana.join('/')} · ${f.cottages} Cottage${f.cottages === 1 ? '' : 's'} · Spirits ${sp} · Sailing ${f.sailingMax ? `${f.sailing} (max ${f.sailingMax})` : 'none'}</p>
-    <p class="sub">Costs: ${RS.BUILDING_IDS.map((b) => `${RS.BUILDINGS[b].glyph} ${costStr(f.costs[b])}${b === 'market' ? ` (${costStr(f.costs.marketNear)} next to a rival)` : ''}`).join(' · ')}</p>
+    <p class="sub">Costs: ${RS.BUILDING_IDS.map((b) => `${RS.BUILDINGS[b].glyph} ${costStr(f.costs[b])}${b === 'market' ? ` (${costStr(f.costs.marketNear)} next to a rival)` : ''}`).join(' · ')}</p>`;
+}
+
+function factionCard(f, taken, canPick) {
+  const t = RS.TERRAIN[f.home];
+  return `<div class="faction ${taken ? 'taken' : ''}" style="--fc:${f.color}">
+    <div class="fhead"><span class="fdot"></span><b>${f.name}</b> <span class="sub">${t.glyph} ${t.name}</span></div>
+    ${factionDetails(f)}
     ${taken ? `<p class="taken-by">Taken by ${esc(taken)}</p>` : canPick ? `<button data-faction="${f.id}" class="primary">Choose ${f.name}</button>` : ''}
   </div>`;
 }
@@ -528,6 +537,46 @@ function incomeText(p) {
   return `Next income: ${inc.workers}👷 ${inc.coins}🪙 ${inc.sages}🧙 ${inc.mana} mana`;
 }
 
+// How round income is worked out: what each copy of a structure adds (the
+// ones you have built are highlighted), plus Blessings, adding up to the
+// "Next income" line.
+const RES_GLYPH = { workers: '👷', coins: '🪙', sages: '🧙' };
+function resStr(r, sign = '') {
+  const parts = Object.entries(r).filter(([, v]) => v)
+    .map(([k, v]) => (k === 'mana' ? `${sign}<span class="mn">${v}</span>` : `${sign}${v}${RES_GLYPH[k]}`));
+  return parts.join(' ') || `${sign}0`;
+}
+function incomeHtml(p, f) {
+  const total = { workers: 0, coins: 0, sages: 0, mana: 0 };
+  const add = (r) => { for (const [k, v] of Object.entries(r)) total[k] += v; };
+  const rows = RS.BUILDING_IDS.map((type) => {
+    const table = f.income[type] || {};
+    const len = Math.max(0, ...Object.values(table).map((l) => l.length));
+    const built = p.built[type] || 0;
+    const at = (i) => Object.fromEntries(Object.entries(table).map(([k, l]) => [k, l[Math.min(i, l.length - 1)]]));
+    const base = at(0);
+    const now = at(built);
+    add(now);
+    const steps = [];
+    if (Object.values(base).some((v) => v)) steps.push(`<span class="ic base">base ${resStr(base)}</span>`);
+    for (let i = 1; i < len; i++) {
+      const prev = at(i - 1), cur = at(i);
+      const step = Object.fromEntries(Object.keys(cur).map((k) => [k, cur[k] - prev[k]]));
+      steps.push(`<span class="ic ${i <= built ? 'have' : ''}" title="${ordinal(i)} ${RS.BUILDINGS[type].name}">${resStr(step, '+')}</span>`);
+    }
+    const B = RS.BUILDINGS[type];
+    return `<div class="incrow"><span class="incname">${B.glyph} ${B.name} <span class="sub">${built}/${B.max}</span></span>
+      <span class="incsteps">${steps.join('')}</span><span class="incnow">= ${resStr(now)}</span></div>`;
+  }).join('');
+  const blessed = p.blessings.filter((b) => RS.BLESSING[b].income);
+  blessed.forEach((b) => add(RS.BLESSING[b].income));
+  const bl = blessed.length ? `<div class="incrow"><span class="incname">✨ Blessings</span><span class="incsteps"></span><span class="incnow">= ${resStr(blessed.reduce((r, b) => { for (const [k, v] of Object.entries(RS.BLESSING[b].income)) r[k] = (r[k] || 0) + v; return r; }, {}))}</span></div>` : '';
+  return `<p class="mt"><b>Income</b> <span class="sub">— collected at the start of rounds 2–6. Each box is what one more of that structure adds; the ones you have built are highlighted.</span></p>
+    ${rows}${bl}
+    <p class="sub">Total: <b>${resStr(total)}</b> per round (mana is added to your pools). Boons pay when you take them, not as income.</p>`;
+}
+const ordinal = (n) => n + ({ 1: 'st', 2: 'nd', 3: 'rd' }[n] || 'th');
+
 function renderMe() {
   const p = me();
   const card = $('me-card');
@@ -578,7 +627,10 @@ function renderMe() {
   }
   const bl = p.blessings.map((b) => `<span class="chip">✨ ${RS.BLESSING[b].text}</span>`).join('');
   const boonNow = p.boon ? `<span class="chip">📜 ${RS.BOON[p.boon].text}</span>` : '';
-  h += `<details class="mt"><summary>Your abilities, boon &amp; blessings</summary><p class="sub">${esc(f.ability)}<br>${esc(f.citadelText)}</p>${boonNow}${bl}</details>`;
+  const home = RS.TERRAIN[f.home];
+  h += `<details class="mt" data-keep="faction" ${openPanels.has('faction') ? 'open' : ''}><summary>📖 Your people: ${f.name} <span class="sub">${home.glyph} ${home.name}</span></summary>
+    <div class="faction mine" style="--fc:${f.color}">${factionDetails(f)}${incomeHtml(p, f)}</div></details>`;
+  if (boonNow || bl) h += `<details class="mt" data-keep="boon" ${openPanels.has('boon') ? 'open' : ''}><summary>Your boon &amp; blessings</summary>${boonNow}${bl}</details>`;
   card.innerHTML = h;
 }
 
@@ -660,6 +712,13 @@ function renderLog() {
 // ---------------------------------------------------------------------------
 // Events
 // ---------------------------------------------------------------------------
+// Remember which collapsible panels are open: the card is redrawn on every update.
+document.addEventListener('toggle', (e) => {
+  const k = e.target.dataset && e.target.dataset.keep;
+  if (!k) return;
+  if (e.target.open) openPanels.add(k); else openPanels.delete(k);
+}, true);
+
 document.addEventListener('click', async (e) => {
   const t = e.target.closest('[data-hex],[data-bridge],[data-opt],[data-close],[data-faction],[data-leech],[data-skip-shovels],[data-blessing],[data-charter],[data-boon],[data-sage],[data-act],[data-mode],[data-spirit-special],[data-pickspirit],[data-citadel],[data-cancel],[data-conv],[data-mana],[data-pass-final],[data-pick-spirit],[data-ordain],[data-wright-bridge],#again-btn');
   if (!t || t.disabled) return;
