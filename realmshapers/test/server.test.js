@@ -55,12 +55,12 @@ check(TOPO.land.length === 77, '77 land spaces (11 per terrain)');
 check(TOPO.bridges.length > 20, 'plenty of bridge spots');
 check(RS.MAP_ROWS.length === 9 && RS.MAP_ROWS.every((row, r) => row.length === (r % 2 ? 12 : 13)), 'map is 9 rows, 13 and 12 wide');
 check(RS.TERRAIN_IDS.every((t) => TOPO.land.filter((h) => TOPO.hexes[h].terrain === t).length === 11), 'fixed map has 11 of each terrain');
-check(RS.terraformSteps('meadow', 'dune') === 1, 'terrain cycle wraps around');
-check(RS.terraformSteps('meadow', 'woodland') === 3, 'opposite terrains are 3 shovels apart');
+check(RS.terraformSteps('plains', 'desert') === 1, 'terrain cycle wraps around');
+check(RS.terraformSteps('plains', 'forest') === 3, 'opposite terrains are 3 shovels apart');
 check(RS.FACTION_IDS.length === 14, 'fourteen factions');
 check(RS.TERRAIN_IDS.every((t) => RS.FACTION_IDS.filter((f) => RS.FACTIONS[f].home === t).length === 2), 'two factions per terrain');
-check(RS.shovelsNeeded('ashtitans', 'dune', 'cinder') === 2 && RS.shovelsNeeded('ashtitans', 'woodland', 'cinder') === 2, 'Ashtitans always need 2 shovels to Cinder');
-check(RS.shovelsNeeded('ashtitans', 'dune', 'meadow') === 1, 'Ashtitans transform to other terrains normally');
+check(RS.shovelsNeeded('ashtitans', 'desert', 'wasteland') === 2 && RS.shovelsNeeded('ashtitans', 'forest', 'wasteland') === 2, 'Ashtitans always need 2 shovels to Wasteland');
+check(RS.shovelsNeeded('ashtitans', 'desert', 'plains') === 1, 'Ashtitans transform to other terrains normally');
 check(RS.BLESSINGS.reduce((s, b) => s + b.copies, 0) === 28, '28 blessing tiles');
 {
   // Starting Workers, Coins, Sages and mana (pool I, pool II) match the original game's faction boards.
@@ -85,7 +85,7 @@ check(RS.BLESSINGS.reduce((s, b) => s + b.copies, 0) === 28, '28 blessing tiles'
   check(game().phase === 'placement', 'placement after factions');
   check(TOPO.land.every((h) => game().terrain[h] === TOPO.hexes[h].terrain), 'game starts on the fixed board');
   check(!ok(act({ type: 'placeInitial', playerId: b, hex: TOPO.land[0] })), 'out-of-turn placement refused');
-  const wrong = TOPO.land.find((h) => game().terrain[h] !== 'meadow');
+  const wrong = TOPO.land.find((h) => game().terrain[h] !== 'plains');
   check(!ok(act({ type: 'placeInitial', playerId: a, hex: wrong })), 'starting cottage must be on home terrain');
   placeAll();
   check(game().phase === 'play' && game().round === 1, 'round 1 begins after boons');
@@ -146,12 +146,12 @@ check(RS.BLESSINGS.reduce((s, b) => s + b.copies, 0) === 28, '28 blessing tiles'
   // Find two adjacent land hexes for a and b.
   const ha = TOPO.land.find((h) => TOPO.hexes[h].nb.some((n) => !TOPO.hexes[n].river));
   const hb = TOPO.hexes[ha].nb.find((n) => !TOPO.hexes[n].river);
-  g.terrain[ha] = 'dune'; g.terrain[hb] = 'meadow';
+  g.terrain[ha] = 'desert'; g.terrain[hb] = 'plains';
   g.setupOrder = [a, b, b, a];
   act({ type: 'placeInitial', playerId: a, hex: ha });
   act({ type: 'placeInitial', playerId: b, hex: hb });
-  const spareA = TOPO.land.find((h) => g.terrain[h] === 'dune' && !g.buildings[h] && !TOPO.hexes[h].nb.includes(hb));
-  const spareB = TOPO.land.find((h) => g.terrain[h] === 'meadow' && !g.buildings[h] && !TOPO.hexes[h].nb.includes(ha));
+  const spareA = TOPO.land.find((h) => g.terrain[h] === 'desert' && !g.buildings[h] && !TOPO.hexes[h].nb.includes(hb));
+  const spareB = TOPO.land.find((h) => g.terrain[h] === 'plains' && !g.buildings[h] && !TOPO.hexes[h].nb.includes(ha));
   act({ type: 'placeInitial', playerId: b, hex: spareB });
   act({ type: 'placeInitial', playerId: a, hex: spareA });
   placeAll();
@@ -223,7 +223,7 @@ function landChain(len) {
   const ids = ['Ann', 'Bob', 'Cat', 'Dan'].map((n) => act({ type: 'join', name: n }).json.playerId);
   act({ type: 'start', playerId: ids[0] });
   check(ok(act({ type: 'chooseFaction', playerId: ids[0], faction: 'riftmages' })), 'Riftmages chosen');
-  check(!ok(act({ type: 'chooseFaction', playerId: ids[1], faction: 'ashtitans' })), 'second Cinder people refused');
+  check(!ok(act({ type: 'chooseFaction', playerId: ids[1], faction: 'ashtitans' })), 'second Wasteland people refused');
   check(ok(act({ type: 'chooseFaction', playerId: ids[1], faction: 'sandriders' })), 'Sandriders chosen');
   check(ok(act({ type: 'chooseFaction', playerId: ids[2], faction: 'hearthfolk' })), 'Hearthfolk chosen');
   check(ok(act({ type: 'chooseFaction', playerId: ids[3], faction: 'mirewardens' })), 'Mirewardens chosen');
@@ -270,27 +270,27 @@ function landChain(len) {
 }
 
 {
-  // Ashtitans: always 2 shovels to Cinder. Mirewardens: Sages, +2 points a step.
+  // Ashtitans: always 2 shovels to Wasteland. Mirewardens: Sages, +2 points a step.
   const [a, b] = newTable(['Ann', 'Bob'], ['ashtitans', 'mirewardens']);
   const chain = landChain(3);
   const far = TOPO.land.filter((h) => !chain.some((c) => c === h || TOPO.hexes[c].nb.includes(h)));
   const g = handSetup([a, b], { [a]: [chain[0], far[0]], [b]: [far[10], far[20]] });
-  g.terrain[chain[1]] = 'dune'; // 1 step from Cinder normally
+  g.terrain[chain[1]] = 'desert'; // 1 step from Wasteland normally
   giveTurn(a);
   const pa = P(a);
   pa.workers = 20; pa.coins = 20;
-  check(ok(act({ type: 'transform', playerId: a, hex: chain[1], target: 'cinder', build: false })), 'Ashtitans transform');
+  check(ok(act({ type: 'transform', playerId: a, hex: chain[1], target: 'wasteland', build: false })), 'Ashtitans transform');
   check(pa.workers === 20 - 2 * 3, 'Ashtitans paid for 2 shovels on a 1-step change');
 
   giveTurn(b);
   const pb = P(b);
   const spot = landNb(far[10]).find((n) => !g.buildings[n]);
-  g.terrain[spot] = 'woodland'; // 2 steps from Bog
+  g.terrain[spot] = 'forest'; // 2 steps from Swamp
   pb.sages = 1; pb.workers = 10;
-  check(!ok(act({ type: 'transform', playerId: b, hex: spot, target: 'bog', build: false })), 'Mirewardens need a Sage per step');
+  check(!ok(act({ type: 'transform', playerId: b, hex: spot, target: 'swamp', build: false })), 'Mirewardens need a Sage per step');
   pb.sages = 2;
   const vp = pb.vp;
-  check(ok(act({ type: 'transform', playerId: b, hex: spot, target: 'bog', build: false })), 'Mirewardens transform with Sages');
+  check(ok(act({ type: 'transform', playerId: b, hex: spot, target: 'swamp', build: false })), 'Mirewardens transform with Sages');
   check(pb.sages === 0 && pb.workers === 10 && pb.vp === vp + 4, 'paid 2 Sages and scored 4 points');
   check(!ok(act({ type: 'digging', playerId: b })), 'Mirewardens cannot improve Digging');
 }
@@ -304,10 +304,10 @@ function landChain(len) {
   giveTurn(a);
   const pa = P(a);
   check(srv.skipSet(pa).has(chain[2]), 'a space two steps away is in tunnelling reach');
-  g.terrain[chain[2]] = 'crag';
+  g.terrain[chain[2]] = 'mountains';
   pa.workers = 10; pa.coins = 10;
   const vp = pa.vp;
-  check(ok(act({ type: 'transform', playerId: a, hex: chain[2], target: 'crag', build: true })), 'Deepdelvers tunnel and build');
+  check(ok(act({ type: 'transform', playerId: a, hex: chain[2], target: 'mountains', build: true })), 'Deepdelvers tunnel and build');
   check(pa.workers === 10 - 1 - 2 && pa.vp >= vp + 4, 'tunnel costs 2 more Workers and scores 4');
   giveTurn(a);
   pa.sages = 3; pa.coins = 20;
@@ -317,10 +317,10 @@ function landChain(len) {
   giveTurn(b);
   const pb = P(b);
   const spot = landNb(far[10]).find((n) => !g.buildings[n]);
-  g.terrain[spot] = 'tarn'; // 2 steps from Meadow
+  g.terrain[spot] = 'lakes'; // 2 steps from Plains
   pb.workers = 10;
   const vb = pb.vp;
-  check(ok(act({ type: 'transform', playerId: b, hex: spot, target: 'meadow', build: false })), 'Hearthfolk transform');
+  check(ok(act({ type: 'transform', playerId: b, hex: spot, target: 'plains', build: false })), 'Hearthfolk transform');
   check(pb.vp === vb + 2, 'Hearthfolk score 1 point per shovel');
 }
 
@@ -414,13 +414,13 @@ function landChain(len) {
   check(ok(act({ type: 'upgrade', playerId: a, hex: chain[0], to: 'citadel' })), 'Hearthfolk build their Citadel');
   const d = g.pending.find((x) => x.kind === 'shovels');
   check(d && d.count === 3 && d.build, '3 free shovels with a build');
-  g.terrain[chain[1]] = 'bog'; // 1 step
+  g.terrain[chain[1]] = 'swamp'; // 1 step
   const vp = pa.vp;
-  check(ok(act({ type: 'transform', playerId: a, hex: chain[1], target: 'meadow', source: 'pending', build: true })), 'transform and build with Citadel shovels');
+  check(ok(act({ type: 'transform', playerId: a, hex: chain[1], target: 'plains', source: 'pending', build: true })), 'transform and build with Citadel shovels');
   check(g.buildings[chain[1]] && pa.vp >= vp + 1, 'Cottage built, shovel scored');
-  g.terrain[chain[2]] = 'bog';
-  check(!ok(act({ type: 'transform', playerId: a, hex: chain[2], target: 'meadow', source: 'pending', build: true })), 'only one Cottage with these shovels');
-  check(ok(act({ type: 'transform', playerId: a, hex: chain[2], target: 'meadow', source: 'pending' })), 'second space transformed');
+  g.terrain[chain[2]] = 'swamp';
+  check(!ok(act({ type: 'transform', playerId: a, hex: chain[2], target: 'plains', source: 'pending', build: true })), 'only one Cottage with these shovels');
+  check(ok(act({ type: 'transform', playerId: a, hex: chain[2], target: 'plains', source: 'pending' })), 'second space transformed');
 
   const pb = P(b);
   g.buildings[far[30]].type = 'citadel'; pb.built.cottage--; pb.built.citadel++;
@@ -472,8 +472,8 @@ function landChain(len) {
     pa.built.cottage--; delete g.buildings[found.y2];
     giveTurn(a);
     pa.workers = 10; pa.coins = 10;
-    g.terrain[found.y2] = 'tarn';
-    check(ok(act({ type: 'transform', playerId: a, hex: found.y2, target: 'tarn', build: true })), 'Tidecallers build the fourth structure');
+    g.terrain[found.y2] = 'lakes';
+    check(ok(act({ type: 'transform', playerId: a, hex: found.y2, target: 'lakes', build: true })), 'Tidecallers build the fourth structure');
     // Any river space touching both groups may be the one that joins them.
     const via = Object.keys(g.riverTowns).map(Number).find((r) => g.riverTowns[r] === a);
     const touches = (grp) => via !== undefined && grp.some((h) => TOPO.hexes[via].nb.includes(h));
@@ -514,7 +514,7 @@ function candidateActions(p) {
   }
   out.push({ type: 'special', which: 'citadel' });
   for (const spot of TOPO.bridges.map((b) => b.id)) out.push({ type: 'wrightBridge', spot });
-  for (const h of TOPO.land) if (g.terrain[h] === 'woodland') out.push({ type: 'special', which: 'citadel', hex: h });
+  for (const h of TOPO.land) if (g.terrain[h] === 'forest') out.push({ type: 'special', which: 'citadel', hex: h });
   for (const [h, b] of Object.entries(g.buildings)) if (b.owner === p.id && b.type === 'cottage') out.push({ type: 'special', which: 'citadel', hex: +h });
   for (const h of srv.skipSet(p)) if (!g.buildings[h]) out.push({ type: 'transform', hex: h, target: home, build: true });
   for (const h of TOPO.land) if (!g.buildings[h]) out.push({ type: 'special', which: 'citadel', hex: h, build: true });

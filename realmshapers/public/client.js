@@ -286,8 +286,8 @@ function clickableHexes() {
   }
   if (!myTurn()) return out;
   if (mode && mode.kind === 'bridge') return out;
-  if (mode && mode.kind === 'storm') { for (const h of state.you.direct) if (empty(h) && state.terrain[h] !== 'dune') out.add(h); return out; }
-  if (mode && mode.kind === 'wildride') { for (const h of TOPO.land) if (empty(h) && state.terrain[h] === 'woodland') out.add(h); return out; }
+  if (mode && mode.kind === 'storm') { for (const h of state.you.direct) if (empty(h) && state.terrain[h] !== 'desert') out.add(h); return out; }
+  if (mode && mode.kind === 'wildride') { for (const h of TOPO.land) if (empty(h) && state.terrain[h] === 'forest') out.add(h); return out; }
   if (mode && mode.kind === 'bustle') { for (const [h, b] of Object.entries(state.buildings)) if (b.owner === playerId && b.type === 'cottage') out.add(+h); return out; }
   if (mode && mode.source === 'stomp') { for (const h of state.you.reach) if (empty(h) && state.terrain[h] !== fac(p).home) out.add(h); return out; }
   for (const h of state.you.reach) if (empty(h)) out.add(h);
@@ -348,7 +348,7 @@ function renderBoard() {
 
   $('terrain-legend').innerHTML = RS.TERRAINS.map((t, i) =>
     `<span><i style="background:${t.color}"></i>${t.glyph} ${t.name}</span>${i < 6 ? '<span class="arrow">↔</span>' : ''}`).join('') +
-    ' <span class="sub">(the cycle wraps: Dune ↔ Meadow) · ★ = Town</span>';
+    ' <span class="sub">(the cycle wraps: Desert ↔ Plains) · ★ = Town</span>';
 }
 
 // ---------------------------------------------------------------------------
@@ -408,8 +408,8 @@ function hexOptions(h) {
   }
 
   if (mode && mode.kind === 'storm') {
-    opts.push({ label: 'Dust storm → Dune + build Cottage', cost: costStr(RS.COSTS.cottage), primary: true, disabled: !canPay(p, RS.COSTS.cottage), send: ['special', { which: 'citadel', hex: h, build: true }] });
-    opts.push({ label: 'Dust storm → Dune only', cost: 'free', send: ['special', { which: 'citadel', hex: h, build: false }] });
+    opts.push({ label: 'Dust storm → Desert + build Cottage', cost: costStr(RS.COSTS.cottage), primary: true, disabled: !canPay(p, RS.COSTS.cottage), send: ['special', { which: 'citadel', hex: h, build: true }] });
+    opts.push({ label: 'Dust storm → Desert only', cost: 'free', send: ['special', { which: 'citadel', hex: h, build: false }] });
     return opts;
   }
   if (mode && mode.kind === 'wildride') {
@@ -481,10 +481,10 @@ function renderHexPanel() {
 
 function modeText() {
   if (!mode) return '';
-  if (mode.kind === 'shovel') return { shovel1: 'Mana action: 1 free shovel', shovel2: 'Mana action: 2 free shovels', boon: 'Boon: 1 free shovel', stomp: 'Stomp: 2 free shovels to Cinder' }[mode.source];
+  if (mode.kind === 'shovel') return { shovel1: 'Mana action: 1 free shovel', shovel2: 'Mana action: 2 free shovels', boon: 'Boon: 1 free shovel', stomp: 'Stomp: 2 free shovels to Wasteland' }[mode.source];
   if (mode.kind === 'bridge') return mode.via === 'workers' ? 'Bridge for 2 Workers: pick a highlighted bridge spot' : 'Mana action: pick a highlighted bridge spot';
   if (mode.kind === 'storm') return 'Dust storm: pick a space next to your structures';
-  if (mode.kind === 'wildride') return 'Wild ride: pick any empty Woodland';
+  if (mode.kind === 'wildride') return 'Wild ride: pick any empty Forest';
   if (mode.kind === 'bustle') return 'Bustle: pick one of your Cottages';
   return '';
 }

@@ -958,7 +958,7 @@ function doSpecial(p, body) {
     }
     case 'wildride': {
       const h = Number(body.hex);
-      if (!HEX[h] || HEX[h].river || game.terrain[h] !== 'woodland') return { error: 'Pick an empty Woodland space.' };
+      if (!HEX[h] || HEX[h].river || game.terrain[h] !== 'forest') return { error: 'Pick an empty Forest space.' };
       if (game.buildings[h]) return { error: 'That space is taken.' };
       if (p.built.cottage >= RS.BUILDINGS.cottage.max) return { error: 'You have no Cottages left.' };
       p.used.citadel = true;
@@ -976,7 +976,7 @@ function doSpecial(p, body) {
       if (!HEX[h] || HEX[h].river) return { error: 'Pick a land space.' };
       if (game.buildings[h]) return { error: 'That space is taken.' };
       if (!directSet(p).has(h)) return { error: 'The dust storm only reaches spaces directly next to your structures (not across a river or bridge).' };
-      if (game.terrain[h] === 'dune') return { error: 'That space is already Dune.' };
+      if (game.terrain[h] === 'desert') return { error: 'That space is already Desert.' };
       const build = !!body.build;
       if (build) {
         if (p.built.cottage >= RS.BUILDINGS.cottage.max) return { error: 'You have no Cottages left.' };
@@ -984,9 +984,9 @@ function doSpecial(p, body) {
         pay(p, RS.COSTS.cottage);
       }
       const from = game.terrain[h];
-      game.terrain[h] = 'dune';
+      game.terrain[h] = 'desert';
       p.used.citadel = true;
-      addLog(`${p.name} raises a Dust storm: ${HEX[h].label} turns from ${RS.TERRAIN[from].name} to Dune.`);
+      addLog(`${p.name} raises a Dust storm: ${HEX[h].label} turns from ${RS.TERRAIN[from].name} to Desert.`);
       if (build) { placeCottage(p, h); addLog(`${p.name} builds a Cottage at ${HEX[h].label}.`); }
       return {};
     }
