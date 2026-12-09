@@ -537,6 +537,46 @@ function incomeText(p) {
   return `Next income: ${inc.workers}👷 ${inc.coins}🪙 ${inc.sages}🧙 ${inc.mana} mana`;
 }
 
+// How round income is worked out: what each copy of a structure adds (the
+// ones you have built are highlighted), plus Blessings, adding up to the
+// "Next income" line.
+const RES_GLYPH = { workers: '👷', coins: '🪙', sages: '🧙' };
+function resStr(r, sign = '') {
+  const parts = Object.entries(r).filter(([, v]) => v)
+    .map(([k, v]) => (k === 'mana' ? `${sign}<span class="mn">${v}</span>` : `${sign}${v}${RES_GLYPH[k]}`));
+  return parts.join(' ') || `${sign}0`;
+}
+function incomeHtml(p, f) {
+  const total = { workers: 0, coins: 0, sages: 0, mana: 0 };
+  const add = (r) => { for (const [k, v] of Object.entries(r)) total[k] += v; };
+  const rows = RS.BUILDING_IDS.map((type) => {
+    const table = f.income[type] || {};
+    const len = Math.max(0, ...Object.values(table).map((l) => l.length));
+    const built = p.built[type] || 0;
+    const at = (i) => Object.fromEntries(Object.entries(table).map(([k, l]) => [k, l[Math.min(i, l.length - 1)]]));
+    const base = at(0);
+    const now = at(built);
+    add(now);
+    const steps = [];
+    if (Object.values(base).some((v) => v)) steps.push(`<span class="ic base">base ${resStr(base)}</span>`);
+    for (let i = 1; i < len; i++) {
+      const prev = at(i - 1), cur = at(i);
+      const step = Object.fromEntries(Object.keys(cur).map((k) => [k, cur[k] - prev[k]]));
+      steps.push(`<span class="ic ${i <= built ? 'have' : ''}" title="${ordinal(i)} ${RS.BUILDINGS[type].name}">${resStr(step, '+')}</span>`);
+    }
+    const B = RS.BUILDINGS[type];
+    return `<div class="incrow"><span class="incname">${B.glyph} ${B.name} <span class="sub">${built}/${B.max}</span></span>
+      <span class="incsteps">${steps.join('')}</span><span class="incnow">= ${resStr(now)}</span></div>`;
+  }).join('');
+  const blessed = p.blessings.filter((b) => RS.BLESSING[b].income);
+  blessed.forEach((b) => add(RS.BLESSING[b].income));
+  const bl = blessed.length ? `<div class="incrow"><span class="incname">✨ Blessings</span><span class="incsteps"></span><span class="incnow">= ${resStr(blessed.reduce((r, b) => { for (const [k, v] of Object.entries(RS.BLESSING[b].income)) r[k] = (r[k] || 0) + v; return r; }, {}))}</span></div>` : '';
+  return `<p class="mt"><b>Income</b> <span class="sub">— collected at the start of rounds 2–6. Each box is what one more of that structure adds; the ones you have built are highlighted.</span></p>
+    ${rows}${bl}
+    <p class="sub">Total: <b>${resStr(total)}</b> per round (mana is added to your pools). Boons pay when you take them, not as income.</p>`;
+}
+const ordinal = (n) => n + ({ 1: 'st', 2: 'nd', 3: 'rd' }[n] || 'th');
+
 function renderMe() {
   const p = me();
   const card = $('me-card');
@@ -589,7 +629,7 @@ function renderMe() {
   const boonNow = p.boon ? `<span class="chip">📜 ${RS.BOON[p.boon].text}</span>` : '';
   const home = RS.TERRAIN[f.home];
   h += `<details class="mt" data-keep="faction" ${openPanels.has('faction') ? 'open' : ''}><summary>📖 Your people: ${f.name} <span class="sub">${home.glyph} ${home.name}</span></summary>
-    <div class="faction mine" style="--fc:${f.color}">${factionDetails(f)}</div></details>`;
+    <div class="faction mine" style="--fc:${f.color}">${factionDetails(f)}${incomeHtml(p, f)}</div></details>`;
   if (boonNow || bl) h += `<details class="mt" data-keep="boon" ${openPanels.has('boon') ? 'open' : ''}><summary>Your boon &amp; blessings</summary>${boonNow}${bl}</details>`;
   card.innerHTML = h;
 }
