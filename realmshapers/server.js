@@ -39,8 +39,14 @@ const NAME_RULES = {
   words: ['Realmshapers', 'Realmshaper',
     ...RS.TERRAINS.map((t) => t.name), ...Object.values(RS.FACTIONS).map((f) => f.name),
     ...RS.SPIRITS.map((s) => s.name), ...Object.values(RS.BUILDINGS).map((b) => b.name),
-    'Sage', 'Sages', 'Mana', 'Shovel', 'Bridge', 'Boon', 'Blessing', 'Charter', 'River'],
-  exact: ['Town', 'Worker', 'Workers', 'Coin', 'Coins', 'Points', 'Spirit', 'Sailing', 'Digging'],
+    'Sage', 'Sages', 'Mana', 'Shovel', 'Bridge', 'Boon', 'Blessing', 'Charter', 'River',
+    // The colours players' pieces are drawn in ("the green player").
+    'Green', 'Lime', 'Purple', 'Blue', 'Grey', 'Gray', 'Red', 'Yellow',
+    // Citadel special actions, and other terms the log and board use.
+    'Bustle', 'Kindle', 'Wild Ride', 'Rift', 'Stomp', 'Dust Storm',
+    'Tunnel', 'Network', 'Pool'],
+  exact: ['Town', 'Worker', 'Workers', 'Coin', 'Coins', 'Points', 'Spirit', 'Sailing', 'Digging',
+    'Key', 'Boat', 'Ride', 'Burn', 'Pass', 'I', 'II', 'III'],
 };
 
 // ---------------------------------------------------------------------------

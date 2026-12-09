@@ -74,7 +74,9 @@ Names are checked when you join a game:
 - **No names that could be confused with the game.** Each game blocks its own
   terms. For example, Settlers blocks the player colours (`Red`, `Orange`,
   `White`, `Blue`), `Catan`, the resources and the `Robber`. Battleship blocks
-  ship names and grid squares like `B7`, and Spyfall blocks every location.
+  ship names and grid squares like `B7`, Spyfall blocks every location, and
+  Realmshapers blocks its peoples, terrains, Spirit tracks, buildings and
+  player colours.
   Most terms are blocked anywhere in the name, so `Red Ryan` is refused
   but `Fred` is fine.
 - **Never allowed in any game:** names that are just a number, and UI words
