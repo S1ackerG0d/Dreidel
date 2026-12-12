@@ -222,7 +222,7 @@ function landChain(len) {
   const join = (name) => { srv.terminate(); return ok(act({ type: 'join', name })); };
   for (const n of ['Shaper', 'shapers', 'Realm Shaper', 'Realm-Shapers', 'Shaper Sam', 'REALMSHAPER',
     'Realmshapers', 'Realm', 'Realms', 'Riftmage', 'Sandrider', 'Chanter', 'Cottages', 'Oracles',
-    'Mountain', 'Lake', 'Plain', 'Flames', 'Sages', 'Bridges', 'Towns', 'Point', 'Key', 'Communion']) {
+    'Mountain', 'Lake', 'Plain', 'Fires', 'Water', 'Earth', 'Wind', 'Power', 'Sages', 'Bridges', 'Towns', 'Point', 'Key', 'Communion']) {
     check(!join(n), `name "${n}" refused`);
   }
   for (const n of ['Ann', 'Realm Walker', 'Shapeshifter', 'Sharper', 'Keystone', 'Lakeisha']) {

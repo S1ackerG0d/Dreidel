@@ -135,7 +135,7 @@ sudo firewall-cmd --add-port=4000/tcp   # Fedora/RHEL (firewalld)
 | 🎯 Wavelength — the psychic clue wheel | `/wavelength/` | 2–12 | [`wavelength/README.md`](wavelength/README.md) |
 | 🤥 Liar's Dice — bluff about the dice under everyone's cups, with Wild Ones and Spot On toggles | `/liarsdice/` | 2–12 | [`liarsdice/README.md`](liarsdice/README.md) |
 | 🔫 Mafia — the app is the moderator (talk happens on Discord) | `/mafia/` | 7 | [`mafia/README.md`](mafia/README.md) |
-| 🌋 Realmshapers — terraform the valley, upgrade your buildings, cycle mana, climb the Spirit tracks | `/realmshapers/` | 2–5 | [`realmshapers/README.md`](realmshapers/README.md) |
+| 🌋 Realmshapers — terraform the valley, upgrade your buildings, cycle power, climb the Spirit tracks | `/realmshapers/` | 2–5 | [`realmshapers/README.md`](realmshapers/README.md) |
 
 ## How it fits together
 
