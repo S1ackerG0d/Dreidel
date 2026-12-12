@@ -34,13 +34,26 @@ const HEX_DIST = HEX.map((h) => {
   return dist;
 });
 
+// The filter matches whole words, so "Riftmages" alone would let "Riftmage"
+// through. Ban every term in both its singular and plural form.
+const withPlurals = (terms) => [...new Set(terms.flatMap((t) =>
+  [t, /s$/i.test(t) ? t.slice(0, -1) : `${t}s`]))];
+
 const NAME_RULES = {
   game: 'Realmshapers',
-  words: ['Realmshapers', 'Realmshaper',
+  // The title (and its halves), every terrain, people, Spirit and building,
+  // and the pieces the log talks about.
+  words: withPlurals(['Realmshaper', 'Shaper',
     ...RS.TERRAINS.map((t) => t.name), ...Object.values(RS.FACTIONS).map((f) => f.name),
     ...RS.SPIRITS.map((s) => s.name), ...Object.values(RS.BUILDINGS).map((b) => b.name),
-    'Sage', 'Sages', 'Mana', 'Shovel', 'Bridge', 'Boon', 'Blessing', 'Charter', 'River'],
-  exact: ['Town', 'Worker', 'Workers', 'Coin', 'Coins', 'Points', 'Spirit', 'Sailing', 'Digging'],
+    'Sage', 'Mana', 'Shovel', 'Bridge', 'Boon', 'Blessing', 'Charter', 'River']),
+  // Fine inside a longer name ("Realm Walker"), confusing on their own.
+  exact: [...withPlurals(['Realm', 'Town', 'Worker', 'Coin', 'Point', 'Spirit', 'Key', 'Faction',
+    'Round', 'Goal', 'Pool', 'Boat']),
+  'Sailing', 'Digging', 'People', 'Peoples', 'Income', 'Burn', 'Pass',
+  // Special actions, which the log writes as "Ann's Communion".
+  'Rift', 'Wild ride', 'Dust storm', 'Communion', 'Ordination', 'Pilgrimage', 'Plough day',
+  'Great work', 'High tide'],
 };
 
 // ---------------------------------------------------------------------------
