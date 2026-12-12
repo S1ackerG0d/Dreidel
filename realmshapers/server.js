@@ -34,13 +34,26 @@ const HEX_DIST = HEX.map((h) => {
   return dist;
 });
 
+// The filter matches whole words, so "Riftmages" alone would let "Riftmage"
+// through. Ban every term in both its singular and plural form.
+const withPlurals = (terms) => [...new Set(terms.flatMap((t) =>
+  [t, /s$/i.test(t) ? t.slice(0, -1) : `${t}s`]))];
+
 const NAME_RULES = {
   game: 'Realmshapers',
-  words: ['Realmshapers', 'Realmshaper',
+  // The title (and its halves), every terrain, people, Spirit and building,
+  // and the pieces the log talks about.
+  words: withPlurals(['Realmshaper', 'Shaper',
     ...RS.TERRAINS.map((t) => t.name), ...Object.values(RS.FACTIONS).map((f) => f.name),
     ...RS.SPIRITS.map((s) => s.name), ...Object.values(RS.BUILDINGS).map((b) => b.name),
-    'Sage', 'Sages', 'Mana', 'Shovel', 'Bridge', 'Boon', 'Blessing', 'Charter', 'River'],
-  exact: ['Town', 'Worker', 'Workers', 'Coin', 'Coins', 'Points', 'Spirit', 'Sailing', 'Digging'],
+    'Sage', 'Power', 'Shovel', 'Bridge', 'Boon', 'Blessing', 'Charter', 'River']),
+  // Fine inside a longer name ("Realm Walker"), confusing on their own.
+  exact: [...withPlurals(['Realm', 'Town', 'Worker', 'Coin', 'Point', 'Spirit', 'Key', 'Faction',
+    'Round', 'Goal', 'Pool', 'Boat']),
+  'Sailing', 'Digging', 'People', 'Peoples', 'Income', 'Burn', 'Pass',
+  // Special actions, which the log writes as "Ann's Communion".
+  'Rift', 'Wild ride', 'Dust storm', 'Communion', 'Ordination', 'Pilgrimage', 'Plough day',
+  'Great work', 'High tide'],
 };
 
 // ---------------------------------------------------------------------------
@@ -79,14 +92,14 @@ function freshGame() {
     town: {},           // hexId -> true when the structure belongs to a Town
     riverTowns: {},     // river hexId -> owner, where Tidecallers joined a Town
     extra: null,        // { pid, left } — a Riftmages double turn in progress
-    chant: null,        // { pid, took } — Chanters waiting on mana answers
+    chant: null,        // { pid, took } — Chanters waiting on power answers
     bridges: {},        // bridge spot id -> owner
     round: 0,
     goals: [],          // 6 goal ids, one per round
     boons: [],          // [{ id, coins }] available to take
     blessings: {},      // id -> copies left
     charters: {},       // id -> copies left
-    manaTaken: {},      // mana action id -> true (this round)
+    manaTaken: {},      // power action id -> true (this round)
     spiritSpots: {},    // spirit -> [playerId|null x4]
     setupOrder: [],     // player ids still to act in a setup phase
     order: [],          // play order for this round (player ids)
@@ -260,7 +273,7 @@ function shovelsUsed(p, n) {
   if (p.faction === 'hearthfolk') { p.vp += n; addLog(`${p.name} scores ${n} point${n === 1 ? '' : 's'} for shovels.`); }
   if (p.faction === 'mirebrewers' && p.built.citadel) {
     const g = gainMana(p, 2 * n);
-    if (g) addLog(`${p.name} distils ${g} mana from the shovels.`);
+    if (g) addLog(`${p.name} distils ${g} power from the shovels.`);
   }
 }
 
@@ -430,7 +443,7 @@ function startRound() {
     p.coins += inc.coins;
     const s = gainSages(p, inc.sages);
     const m = gainMana(p, inc.mana);
-    addLog(`${p.name} collects income: ${inc.workers}W, ${inc.coins}C, ${s}S, ${m} mana.`);
+    addLog(`${p.name} collects income: ${inc.workers}W, ${inc.coins}C, ${s}S, ${m} power.`);
   }
 }
 
@@ -509,7 +522,7 @@ function rewardText(r) {
   if (r.workers) parts.push(plural(r.workers, 'Worker'));
   if (r.coins) parts.push(plural(r.coins, 'Coin'));
   if (r.sages) parts.push(plural(r.sages, 'Sage'));
-  if (r.mana) parts.push(`${r.mana} mana`);
+  if (r.mana) parts.push(`${r.mana} power`);
   return parts.join(', ');
 }
 
@@ -541,7 +554,7 @@ function offerLeech(builder, h) {
     if (cost > o.vp) { cost = o.vp; amount = cost + 1; }
     if (cost === 0) {
       gainMana(o, amount);
-      addLog(`${o.name} gains ${amount} mana from ${builder.name}'s building.`);
+      addLog(`${o.name} gains ${amount} power from ${builder.name}'s building.`);
       if (chant) chant.took = true;
     } else {
       game.pending.push({ kind: 'leech', pid: o.id, amount, cost, from: builder.name, chant: chant ? builder.id : undefined });
@@ -646,7 +659,7 @@ function citadelBuilt(p) {
       break;
     case 'mirebrewers': {
       const g = gainMana(p, 12);
-      addLog(`${p.name}'s Great work: +${g} mana.`);
+      addLog(`${p.name}'s Great work: +${g} power.`);
       break;
     }
     case 'mirewardens': {
@@ -744,8 +757,8 @@ function doTransform(p, opts) {
   let manaCost = 0;
   if (source === 'shovel1' || source === 'shovel2') {
     const a = RS.MANA_ACTION[source];
-    if (game.manaTaken[source]) return { error: 'That mana action was already taken this round.' };
-    if (p.mana[2] < a.cost) return { error: `You need ${a.cost} mana in pool III.` };
+    if (game.manaTaken[source]) return { error: 'That power action was already taken this round.' };
+    if (p.mana[2] < a.cost) return { error: `You need ${a.cost} power in pool III.` };
     manaCost = a.cost;
     free = source === 'shovel1' ? 1 : 2;
   } else if (source === 'boon') {
@@ -881,7 +894,7 @@ function doBridge(p, spotId, via) {
   } else {
     const a = RS.MANA_ACTION.bridge;
     if (game.manaTaken.bridge) return { error: 'The bridge action was already taken this round.' };
-    if (p.mana[2] < a.cost) return { error: `You need ${a.cost} mana in pool III.` };
+    if (p.mana[2] < a.cost) return { error: `You need ${a.cost} power in pool III.` };
     spendMana(p, a.cost);
     game.manaTaken.bridge = true;
   }
@@ -895,11 +908,11 @@ function doBridge(p, spotId, via) {
 
 function doManaAction(p, id, body) {
   const a = RS.MANA_ACTION[id];
-  if (!a) return { error: 'Unknown mana action.' };
+  if (!a) return { error: 'Unknown power action.' };
   if (id === 'bridge') return doBridge(p, body.spot, 'mana');
   if (id === 'shovel1' || id === 'shovel2') return doTransform(p, { ...body, source: id });
-  if (game.manaTaken[id]) return { error: 'That mana action was already taken this round.' };
-  if (p.mana[2] < a.cost) return { error: `You need ${a.cost} mana in pool III.` };
+  if (game.manaTaken[id]) return { error: 'That power action was already taken this round.' };
+  if (p.mana[2] < a.cost) return { error: `You need ${a.cost} power in pool III.` };
   if (id === 'sage' && RS.MAX_SAGES - p.sagesSpent - p.sages <= 0) return { error: 'All your Sages are already in play.' };
   spendMana(p, a.cost);
   game.manaTaken[id] = true;
@@ -1031,14 +1044,14 @@ function doPass(p, boonId) {
 function doConvert(p, kind) {
   switch (kind) {
     case 'mana2sage':
-      if (p.mana[2] < 5) return { error: 'You need 5 mana in pool III.' };
+      if (p.mana[2] < 5) return { error: 'You need 5 power in pool III.' };
       if (RS.MAX_SAGES - p.sagesSpent - p.sages <= 0) return { error: 'All your Sages are already in play.' };
       spendMana(p, 5); gainSages(p, 1); break;
     case 'mana2worker':
-      if (p.mana[2] < 3) return { error: 'You need 3 mana in pool III.' };
+      if (p.mana[2] < 3) return { error: 'You need 3 power in pool III.' };
       spendMana(p, 3); p.workers++; break;
     case 'mana2coin':
-      if (p.mana[2] < 1) return { error: 'You need 1 mana in pool III.' };
+      if (p.mana[2] < 1) return { error: 'You need 1 power in pool III.' };
       spendMana(p, 1); p.coins++; break;
     case 'sage2worker':
       if (p.sages < 1) return { error: 'You have no Sage.' };
@@ -1055,9 +1068,9 @@ function doConvert(p, kind) {
       if (p.coins < 2) return { error: 'You need 2 Coins.' };
       p.coins -= 2; p.vp++; break;
     case 'burn':
-      if (p.mana[1] < 2) return { error: 'You need at least 2 mana in pool II to burn.' };
+      if (p.mana[1] < 2) return { error: 'You need at least 2 power in pool II to burn.' };
       p.mana[1] -= 2; p.mana[2] += 1;
-      addLog(`${p.name} burns 1 mana (pool II → III, one token lost).`);
+      addLog(`${p.name} burns 1 power (pool II → III, one token lost).`);
       break;
     default: return { error: 'Unknown conversion.' };
   }
@@ -1069,7 +1082,7 @@ function doConvert(p, kind) {
 // ---------------------------------------------------------------------------
 function answerLeech(p, accept) {
   const i = game.pending.findIndex((x) => x.kind === 'leech' && x.pid === p.id);
-  if (i === -1) return { error: 'No mana offer is waiting for you.' };
+  if (i === -1) return { error: 'No power offer is waiting for you.' };
   const item = game.pending[i];
   game.pending.splice(i, 1);
   if (accept) {
@@ -1077,9 +1090,9 @@ function answerLeech(p, accept) {
     const cost = Math.min(item.cost, Math.max(0, amount - 1), p.vp);
     gainMana(p, amount);
     p.vp -= cost;
-    addLog(`${p.name} takes ${amount} mana from ${item.from}'s building (−${cost} points).`);
+    addLog(`${p.name} takes ${amount} power from ${item.from}'s building (−${cost} points).`);
   } else {
-    addLog(`${p.name} declines ${item.amount} mana.`);
+    addLog(`${p.name} declines ${item.amount} power.`);
   }
   if (item.chant && game.chant && game.chant.pid === item.chant) {
     if (accept) game.chant.took = true;
@@ -1505,8 +1518,8 @@ const undo = createUndo({
   labels: {
     chooseFaction: 'faction choice', placeInitial: 'starting Cottage', startBoon: 'boon choice',
     transform: 'transform/build', upgrade: 'upgrade', sailing: 'Sailing upgrade', digging: 'Digging upgrade',
-    sendSage: 'sending a Sage', manaAction: 'mana action', special: 'special action', pass: 'pass',
-    convert: 'conversion', leech: 'mana offer answer', pickBlessing: 'Blessing choice',
+    sendSage: 'sending a Sage', manaAction: 'power action', special: 'special action', pass: 'pass',
+    convert: 'conversion', leech: 'power offer answer', pickBlessing: 'Blessing choice',
     pickCharter: 'Town charter choice', skipShovels: 'skipping shovels',
     pickSpirit: 'Spirit track choice', ordain: 'Ordination', wrightBridge: 'Bridge',
   },

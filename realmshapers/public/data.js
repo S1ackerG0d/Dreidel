@@ -33,10 +33,10 @@
   // needs a town key and only one player may stand there.
   // ---------------------------------------------------------------------------
   const SPIRITS = [
-    { id: 'flame', name: 'Flame', color: '#e2603b', glyph: '🔥' },
-    { id: 'tide', name: 'Tide', color: '#3b8fe2', glyph: '🌊' },
-    { id: 'stone', name: 'Stone', color: '#a07a4f', glyph: '🪨' },
-    { id: 'gale', name: 'Gale', color: '#b7c7d6', glyph: '🌪️' },
+    { id: 'flame', name: 'Fire', color: '#e2603b', glyph: '🔥' },
+    { id: 'tide', name: 'Water', color: '#3b8fe2', glyph: '🌊' },
+    { id: 'stone', name: 'Earth', color: '#a07a4f', glyph: '🪨' },
+    { id: 'gale', name: 'Wind', color: '#b7c7d6', glyph: '🌪️' },
   ];
   const SPIRIT_IDS = SPIRITS.map((s) => s.id);
   const SPIRIT = Object.fromEntries(SPIRITS.map((s) => [s.id, s]));
@@ -112,7 +112,7 @@
       ...STD, name: 'Chanters', home: 'plains', spirits: { flame: 1, stone: 1 },
       costs: costs({ citadel: { workers: 4, coins: 8 }, oracle: { workers: 4, coins: 8 } }),
       blurb: 'Hilltop chanters whose hymns grow louder with every neighbour.',
-      ability: 'Devotion: whenever at least one opponent takes mana because of your building, advance 1 step on a Spirit track of your choice (only 1 in total, however many take it; nothing if everyone declines).',
+      ability: 'Devotion: whenever at least one opponent takes power because of your building, advance 1 step on a Spirit track of your choice (only 1 in total, however many take it; nothing if everyone declines).',
       citadelText: 'Citadel — Pilgrimage: immediately and once, gain 7 points.',
     },
     // — Swamp —
@@ -121,7 +121,7 @@
       income: income({ market: { coins: [0, 2, 4, 7, 11], mana: [0, 1, 2, 3, 4] }, citadel: { coins: [0, 6] } }),
       blurb: 'Swamp alchemists who boil gold out of glory and glory out of gold.',
       ability: 'Bogstone: at any time on your turn, trade 1 point for 1 Coin, or 2 Coins for 1 point, as often as you like.',
-      citadelText: 'Citadel — Great work: immediately and once, gain 12 mana. From then on, gain 2 mana for every shovel you use, however you get it.',
+      citadelText: 'Citadel — Great work: immediately and once, gain 12 power. From then on, gain 2 power for every shovel you use, however you get it.',
     },
     mirewardens: {
       ...STD, name: 'Mirewardens', home: 'swamp', spirits: { tide: 1, stone: 1 },
@@ -183,7 +183,7 @@
       income: income({ cottage: { workers: [0, 1, 2, 2, 3, 4, 4, 5, 6] }, shrine: { sages: [0, 1, 1, 2], mana: [0, 0, 5, 5] } }),
       start: { ...STD.start, workers: 2, coins: 10, mana: [3, 9, 0] },
       blurb: 'Mountain engineers who span every river they meet.',
-      ability: 'Masons: as an action, build a Bridge for 2 Workers — as many times a round as you like (the mana action still works too).',
+      ability: 'Masons: as an action, build a Bridge for 2 Workers — as many times a round as you like (the power action still works too).',
       citadelText: 'Citadel — Toll roads: every time you pass, +3 points for each of your Bridges that joins two of your structures.',
     },
     deepdelvers: {
@@ -278,9 +278,9 @@
   // are scored when passing at the end of it.
   const BOONS = [
     { id: 'b1', gain: { sages: 1 }, text: '+1 Sage' },
-    { id: 'b2', gain: { workers: 1, mana: 3 }, text: '+1 Worker, +3 mana' },
+    { id: 'b2', gain: { workers: 1, mana: 3 }, text: '+1 Worker, +3 power' },
     { id: 'b3', gain: { coins: 6 }, text: '+6 Coins' },
-    { id: 'b4', gain: { mana: 3 }, sailing: 1, text: '+3 mana; Sailing +1 next round' },
+    { id: 'b4', gain: { mana: 3 }, sailing: 1, text: '+3 power; Sailing +1 next round' },
     { id: 'b5', gain: { coins: 2 }, action: 'shovel', text: '+2 Coins; special action: 1 free shovel' },
     { id: 'b6', gain: { coins: 4 }, action: 'spirit', text: '+4 Coins; special action: +1 on a Spirit track' },
     { id: 'b7', gain: { coins: 2 }, pass: 'cottage', text: '+2 Coins; on passing, 1 point per Cottage' },
@@ -291,18 +291,18 @@
 
   // Blessings: taken when building a Shrine or the Oracle. One of each per player.
   const BLESSINGS = [
-    { id: 'f1', spirit: 'flame', steps: 3, copies: 1, text: '+3 Flame' },
-    { id: 'f2', spirit: 'tide', steps: 3, copies: 1, text: '+3 Tide' },
-    { id: 'f3', spirit: 'stone', steps: 3, copies: 1, text: '+3 Stone' },
-    { id: 'f4', spirit: 'gale', steps: 3, copies: 1, text: '+3 Gale' },
-    { id: 'f5', spirit: 'flame', steps: 2, copies: 3, town6: true, text: '+2 Flame; Towns need only 6 mana value' },
-    { id: 'f6', spirit: 'tide', steps: 2, copies: 3, action: 'spirit', text: '+2 Tide; special action: +1 on a Spirit track' },
-    { id: 'f7', spirit: 'stone', steps: 2, copies: 3, income: { workers: 1, mana: 1 }, text: '+2 Stone; +1 Worker, +1 mana income' },
-    { id: 'f8', spirit: 'gale', steps: 2, copies: 3, income: { mana: 4 }, text: '+2 Gale; +4 mana income' },
-    { id: 'f9', spirit: 'flame', steps: 1, copies: 3, income: { coins: 3 }, text: '+1 Flame; +3 Coins income' },
-    { id: 'f10', spirit: 'tide', steps: 1, copies: 3, marketVp: 3, text: '+1 Tide; +3 points whenever you build a Market' },
-    { id: 'f11', spirit: 'stone', steps: 1, copies: 3, cottageVp: 2, text: '+1 Stone; +2 points whenever you build a Cottage' },
-    { id: 'f12', spirit: 'gale', steps: 1, copies: 3, passMarkets: [0, 2, 3, 3, 4], text: '+1 Gale; on passing, 2/3/3/4 points for 1/2/3/4 Markets' },
+    { id: 'f1', spirit: 'flame', steps: 3, copies: 1, text: '+3 Fire' },
+    { id: 'f2', spirit: 'tide', steps: 3, copies: 1, text: '+3 Water' },
+    { id: 'f3', spirit: 'stone', steps: 3, copies: 1, text: '+3 Earth' },
+    { id: 'f4', spirit: 'gale', steps: 3, copies: 1, text: '+3 Wind' },
+    { id: 'f5', spirit: 'flame', steps: 2, copies: 3, town6: true, text: '+2 Fire; Towns need a total value of only 6' },
+    { id: 'f6', spirit: 'tide', steps: 2, copies: 3, action: 'spirit', text: '+2 Water; special action: +1 on a Spirit track' },
+    { id: 'f7', spirit: 'stone', steps: 2, copies: 3, income: { workers: 1, mana: 1 }, text: '+2 Earth; +1 Worker, +1 power income' },
+    { id: 'f8', spirit: 'gale', steps: 2, copies: 3, income: { mana: 4 }, text: '+2 Wind; +4 power income' },
+    { id: 'f9', spirit: 'flame', steps: 1, copies: 3, income: { coins: 3 }, text: '+1 Fire; +3 Coins income' },
+    { id: 'f10', spirit: 'tide', steps: 1, copies: 3, marketVp: 3, text: '+1 Water; +3 points whenever you build a Market' },
+    { id: 'f11', spirit: 'stone', steps: 1, copies: 3, cottageVp: 2, text: '+1 Earth; +2 points whenever you build a Cottage' },
+    { id: 'f12', spirit: 'gale', steps: 1, copies: 3, passMarkets: [0, 2, 3, 3, 4], text: '+1 Wind; on passing, 2/3/3/4 points for 1/2/3/4 Markets' },
   ];
   const BLESSING = Object.fromEntries(BLESSINGS.map((b) => [b.id, b]));
 
@@ -325,7 +325,7 @@
     { id: 't1', vp: 9, reward: { sages: 1 }, text: '9 points + 1 Sage' },
     { id: 't2', vp: 8, reward: { spirits: 1 }, text: '8 points + 1 step on every Spirit track' },
     { id: 't3', vp: 7, reward: { workers: 2 }, text: '7 points + 2 Workers' },
-    { id: 't4', vp: 6, reward: { mana: 8 }, text: '6 points + 8 mana' },
+    { id: 't4', vp: 6, reward: { mana: 8 }, text: '6 points + 8 power' },
     { id: 't5', vp: 5, reward: { coins: 6 }, text: '5 points + 6 Coins' },
   ];
   const CHARTER = Object.fromEntries(CHARTERS.map((c) => [c.id, c]));

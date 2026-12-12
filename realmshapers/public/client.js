@@ -33,7 +33,9 @@ async function action(type, extra = {}) {
 async function act(type, extra, keepUi) {
   const r = await action(type, extra);
   $('play-error').textContent = r.error || '';
-  if (!r.error && !keepUi) { sel = null; mode = null; spiritPick = null; passing = false; }
+  // The action is done, so leave any half-finished mode; the space panel
+  // stays open (it just shows what's there now) until the player closes it.
+  if (!r.error && !keepUi) { mode = null; spiritPick = null; passing = false; }
   // The server pushes the new state over SSE before it answers this request,
   // so that render may still have shown the old mode (e.g. "pick a bridge
   // spot"); draw again now that the mode is cleared.
@@ -91,7 +93,7 @@ function rewardStr(r) {
   if (r.workers) parts.push(`${r.workers}👷`);
   if (r.coins) parts.push(`${r.coins}🪙`);
   if (r.sages) parts.push(`${r.sages}🧙`);
-  if (r.mana) parts.push(`${r.mana} mana`);
+  if (r.mana) parts.push(`${r.mana} power`);
   if (r.shovels) parts.push(`${r.shovels}⛏`);
   return parts.join(' ');
 }
@@ -146,7 +148,7 @@ function factionDetails(f) {
   return `<p class="fblurb">${esc(f.blurb)}</p>
     <p>${esc(f.ability)}</p>
     <p>${esc(f.citadelText)}</p>
-    <p class="sub">Start: ${f.start.workers}👷 ${f.start.coins}🪙${f.start.sages ? ` ${f.start.sages}🧙` : ''} · Mana ${f.start.mana.join('/')} · ${f.cottages} Cottage${f.cottages === 1 ? '' : 's'} · Spirits ${sp} · Sailing ${f.sailingMax ? `${f.sailing} (max ${f.sailingMax})` : 'none'}</p>
+    <p class="sub">Start: ${f.start.workers}👷 ${f.start.coins}🪙${f.start.sages ? ` ${f.start.sages}🧙` : ''} · Power ${f.start.mana.join('/')} · ${f.cottages} Cottage${f.cottages === 1 ? '' : 's'} · Spirits ${sp} · Sailing ${f.sailingMax ? `${f.sailing} (max ${f.sailingMax})` : 'none'}</p>
     <p class="sub">Costs: ${RS.BUILDING_IDS.map((b) => `${RS.BUILDINGS[b].glyph} ${costStr(f.costs[b])}${b === 'market' ? ` (${costStr(f.costs.marketNear)} next to a rival)` : ''}`).join(' · ')}</p>`;
 }
 
@@ -209,8 +211,8 @@ function renderBanner() {
     const leech = myLeech();
     const dec = myDecision();
     if (leech) {
-      h += `<div class="prompt"><b>${esc(leech.from)}</b> built next to you. Take <b>${leech.amount} mana</b> for <b>${leech.cost} point${leech.cost === 1 ? '' : 's'}</b>?
-        <button data-leech="1" class="primary">Take mana</button> <button data-leech="0" class="ghost">Decline</button></div>`;
+      h += `<div class="prompt"><b>${esc(leech.from)}</b> built next to you. Take <b>${leech.amount} power</b> for <b>${leech.cost} point${leech.cost === 1 ? '' : 's'}</b>?
+        <button data-leech="1" class="primary">Take power</button> <button data-leech="0" class="ghost">Decline</button></div>`;
     }
     if (dec && dec.kind === 'blessing') {
       h += `<div class="prompt"><b>Choose a Blessing:</b><div class="tiles">${RS.BLESSINGS.map((b) => blessingTile(b, true)).join('')}</div></div>`;
@@ -228,7 +230,7 @@ function renderBanner() {
       const waits = state.waiting.filter((id) => id !== playerId).map((id) => pById(id).name);
       if (state.pending.length) {
         const d = state.pending.find((x) => x.kind !== 'leech');
-        const what = d ? { blessing: 'choose a Blessing', charter: 'choose a Town charter', shovels: 'place free shovels', spirit: 'choose a Spirit track', ordain: 'ordain Sages' }[d.kind] : 'answer a mana offer';
+        const what = d ? { blessing: 'choose a Blessing', charter: 'choose a Town charter', shovels: 'place free shovels', spirit: 'choose a Spirit track', ordain: 'ordain Sages' }[d.kind] : 'answer a power offer';
         h += `<div class="wait">Waiting for ${esc(waits.join(', '))} to ${what}…</div>`;
       } else if (myTurn()) {
         const rift = state.extra && state.extra.pid === playerId;
@@ -481,15 +483,15 @@ function renderHexPanel() {
   const other = opts.map((o, i) => (o.other ? btn(o, i) : '')).join('');
   panel.innerHTML = `<div class="hp-head">${head} <button class="x" data-close>✕</button></div>
     <div class="opts">${main || (opts.length ? '' : '<span class="sub">Nothing you can do here right now.</span>')}</div>
-    ${other ? `<details><summary>Transform to another terrain (to block or prepare)</summary><div class="opts">${other}</div></details>` : ''}`;
+    ${other ? `<details data-keep="hex-other" ${openPanels.has('hex-other') ? 'open' : ''}><summary>Transform to another terrain (to block or prepare)</summary><div class="opts">${other}</div></details>` : ''}`;
   panel.classList.remove('hidden');
   panel._opts = opts;
 }
 
 function modeText() {
   if (!mode) return '';
-  if (mode.kind === 'shovel') return { shovel1: 'Mana action: 1 free shovel', shovel2: 'Mana action: 2 free shovels', boon: 'Boon: 1 free shovel', stomp: 'Stomp: 2 free shovels to Wasteland' }[mode.source];
-  if (mode.kind === 'bridge') return mode.via === 'workers' ? 'Bridge for 2 Workers: pick a highlighted bridge spot' : 'Mana action: pick a highlighted bridge spot';
+  if (mode.kind === 'shovel') return { shovel1: 'Power action: 1 free shovel', shovel2: 'Power action: 2 free shovels', boon: 'Boon: 1 free shovel', stomp: 'Stomp: 2 free shovels to Wasteland' }[mode.source];
+  if (mode.kind === 'bridge') return mode.via === 'workers' ? 'Bridge for 2 Workers: pick a highlighted bridge spot' : 'Power action: pick a highlighted bridge spot';
   if (mode.kind === 'storm') return 'Dust storm: pick a space next to your structures';
   if (mode.kind === 'wildride') return 'Wild ride: pick any empty Forest';
   if (mode.kind === 'bustle') return 'Bustle: pick one of your Cottages';
@@ -535,7 +537,7 @@ function manaHtml(m) {
 function incomeText(p) {
   const inc = p.income;
   if (!inc) return 'No more income (last round)';
-  return `Next income: ${inc.workers}👷 ${inc.coins}🪙 ${inc.sages}🧙 ${inc.mana} mana`;
+  return `Next income: ${inc.workers}👷 ${inc.coins}🪙 ${inc.sages}🧙 ${inc.mana} power`;
 }
 
 // How round income is worked out: what each copy of a structure adds (the
@@ -581,14 +583,16 @@ function incomeHtml(p, f) {
   const bl = blessed.length ? `<div class="incrow"><span class="incname">✨ Blessings</span><span class="incsteps"></span><span class="incnow">= ${resStr(blessed.reduce((r, b) => { for (const [k, v] of Object.entries(RS.BLESSING[b].income)) r[k] = (r[k] || 0) + v; return r; }, {}))}</span></div>` : '';
   return `<p class="mt"><b>Income</b> <span class="sub">— collected at the start of rounds 2–6. Each box is what one more of that structure adds; the ones you have built are highlighted.</span></p>
     ${rows}${bl}
-    <p class="sub">Total: <b>${resStr(total)}</b> per round (mana is added to your pools). Boons pay when you take them, not as income.</p>`;
+    <p class="sub">Total: <b>${resStr(total)}</b> per round (power is added to your pools). Boons pay when you take them, not as income.</p>`;
 }
 const ordinal = (n) => n + ({ 1: 'st', 2: 'nd', 3: 'rd' }[n] || 'th');
 
 function renderMe() {
   const p = me();
   const card = $('me-card');
-  if (!p || !p.faction || !inPlay()) { card.classList.add('hidden'); return; }
+  // Shown from the moment you have a people, also while others place or pick
+  // boons and after the game; only the action buttons depend on your turn.
+  if (!p || !p.faction) { card.classList.add('hidden'); return; }
   card.classList.remove('hidden');
   const f = fac(p);
   const turn = myTurn();
@@ -623,9 +627,9 @@ function renderMe() {
       }
       h += '<button data-act="pass" class="pass">✋ Pass…</button></div>';
       h += `<div class="conv"><span class="sub">Free conversions:</span>
-        <button class="mini" data-conv="mana2sage" ${p.mana[2] < 5 ? 'disabled' : ''}>5 mana→🧙</button>
-        <button class="mini" data-conv="mana2worker" ${p.mana[2] < 3 ? 'disabled' : ''}>3 mana→👷</button>
-        <button class="mini" data-conv="mana2coin" ${p.mana[2] < 1 ? 'disabled' : ''}>1 mana→🪙</button>
+        <button class="mini" data-conv="mana2sage" ${p.mana[2] < 5 ? 'disabled' : ''}>5 power→🧙</button>
+        <button class="mini" data-conv="mana2worker" ${p.mana[2] < 3 ? 'disabled' : ''}>3 power→👷</button>
+        <button class="mini" data-conv="mana2coin" ${p.mana[2] < 1 ? 'disabled' : ''}>1 power→🪙</button>
         <button class="mini" data-conv="sage2worker" ${p.sages < 1 ? 'disabled' : ''}>🧙→👷</button>
         <button class="mini" data-conv="worker2coin" ${p.workers < 1 ? 'disabled' : ''}>👷→🪙</button>
         <button class="mini" data-conv="burn" ${p.mana[1] < 2 ? 'disabled' : ''} title="Remove 1 token from pool II and move 1 from II to III">🔥 Burn 1</button>
@@ -811,12 +815,12 @@ $('rules-text').innerHTML = `
 <p><b>Reach.</b> You may only transform or build next to your own structures — or across the river with
 <b>Sailing</b> (crossing up to that many river spaces) or a <b>Bridge</b>.</p>
 <p><b>Structures.</b> Cottage (1👷 2🪙) → Market (2👷 6🪙, only 3🪙 if an opponent is next door) → Shrine (2👷 5🪙, gives a Blessing)
-or Citadel (unlocks your people's power); a Shrine can become the Oracle (another Blessing). Cottages give Workers, Markets Coins and mana,
+or Citadel (unlocks your people's special ability); a Shrine can become the Oracle (another Blessing). Cottages give Workers, Markets Coins and power,
 Shrines and the Oracle give Sages.</p>
-<p><b>Mana</b> flows through three pools: gaining moves tokens I→II, then II→III; you can only spend from III (back to I).
-<b>Burning</b> destroys a token in II to move another to III. When someone builds next to you, you may take mana equal to your
+<p><b>Power</b> flows through three pools: gaining moves tokens I→II, then II→III; you can only spend from III (back to I).
+<b>Burning</b> destroys a token in II to move another to III. When someone builds next to you, you may take power equal to your
 adjacent structures' value (Cottage 1, Market/Shrine 2, Citadel/Oracle 3), paying that minus one in points.</p>
-<p><b>Spirit tracks.</b> Sages advance you 3 or 2 (and stay) or 1 (and return). Passing 3/5/7/10 gives mana. Space 10 needs a Town key,
+<p><b>Spirit tracks.</b> Sages advance you 3 or 2 (and stay) or 1 (and return). Passing 3/5/7/10 gives power. Space 10 needs a Town key,
 and only one player can reach it. End of game: 8/4/2 points for the leaders of each track.</p>
 <p><b>Towns.</b> 4 connected structures worth at least 7 total found a Town (3 if one is the Oracle): take a charter (points + reward) and a key.</p>
 <p><b>Each round</b> you take one action per turn until you pass; the first to pass starts next round. Passing returns your boon and takes a new one.
