@@ -33,7 +33,9 @@ async function action(type, extra = {}) {
 async function act(type, extra, keepUi) {
   const r = await action(type, extra);
   $('play-error').textContent = r.error || '';
-  if (!r.error && !keepUi) { sel = null; mode = null; spiritPick = null; passing = false; }
+  // The action is done, so leave any half-finished mode; the space panel
+  // stays open (it just shows what's there now) until the player closes it.
+  if (!r.error && !keepUi) { mode = null; spiritPick = null; passing = false; }
   // The server pushes the new state over SSE before it answers this request,
   // so that render may still have shown the old mode (e.g. "pick a bridge
   // spot"); draw again now that the mode is cleared.
@@ -481,7 +483,7 @@ function renderHexPanel() {
   const other = opts.map((o, i) => (o.other ? btn(o, i) : '')).join('');
   panel.innerHTML = `<div class="hp-head">${head} <button class="x" data-close>✕</button></div>
     <div class="opts">${main || (opts.length ? '' : '<span class="sub">Nothing you can do here right now.</span>')}</div>
-    ${other ? `<details><summary>Transform to another terrain (to block or prepare)</summary><div class="opts">${other}</div></details>` : ''}`;
+    ${other ? `<details data-keep="hex-other" ${openPanels.has('hex-other') ? 'open' : ''}><summary>Transform to another terrain (to block or prepare)</summary><div class="opts">${other}</div></details>` : ''}`;
   panel.classList.remove('hidden');
   panel._opts = opts;
 }
@@ -588,7 +590,9 @@ const ordinal = (n) => n + ({ 1: 'st', 2: 'nd', 3: 'rd' }[n] || 'th');
 function renderMe() {
   const p = me();
   const card = $('me-card');
-  if (!p || !p.faction || !inPlay()) { card.classList.add('hidden'); return; }
+  // Shown from the moment you have a people, also while others place or pick
+  // boons and after the game; only the action buttons depend on your turn.
+  if (!p || !p.faction) { card.classList.add('hidden'); return; }
   card.classList.remove('hidden');
   const f = fac(p);
   const turn = myTurn();
